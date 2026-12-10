@@ -96,6 +96,13 @@ class NoWheelSpinBox(QSpinBox):
         event.ignore()
 
 
+class NoWheelSlider(QSlider):
+    """Scrolling the settings page must not change phase values."""
+
+    def wheelEvent(self, event) -> None:  # noqa: N802 - Qt API
+        event.ignore()
+
+
 def color_combo(parent: QWidget, selected: str, language: str = "ja") -> QComboBox:
     """Build identical main/secondary palettes with visible color swatches."""
     combo = NoWheelComboBox(parent)
@@ -283,7 +290,7 @@ class PhaseCard(QFrame):
         secondary_layout.addWidget(self.gradient_end, 1)
         field(1, 1, "サブ色・グラデーション", secondary)
 
-        self.size = QSlider(Qt.Orientation.Horizontal, self.body)
+        self.size = NoWheelSlider(Qt.Orientation.Horizontal, self.body)
         self.size.setRange(MIN_FONT_SIZE, MAX_FONT_SIZE)
         self.size.setSingleStep(1)
         self.size.setPageStep(10)
@@ -296,7 +303,7 @@ class PhaseCard(QFrame):
         size_layout.addWidget(self.size_label)
         field(2, 0, "サイズ", size_row)
 
-        self.opacity = QSlider(Qt.Orientation.Horizontal, self.body)
+        self.opacity = NoWheelSlider(Qt.Orientation.Horizontal, self.body)
         self.opacity.setRange(0, 100)
         self.opacity.setSingleStep(1)
         self.opacity.setValue(int(values["opacity"]))
@@ -862,6 +869,17 @@ class SettingsDialog(QDialog):
     def _set_button_cursors(self) -> None:
         for button in self.findChildren(QAbstractButton):
             button.setCursor(Qt.CursorShape.PointingHandCursor)
+            if isinstance(button, QPushButton):
+                button.setAutoDefault(False)
+                button.setDefault(False)
+
+    def keyPressEvent(self, event) -> None:  # noqa: N802 - Qt API
+        # Child editors handle their own text/IME input first. Swallow an
+        # unhandled Return here rather than activating a dialog default.
+        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            event.accept()
+            return
+        super().keyPressEvent(event)
 
     def _update_move_buttons(self) -> None:
         for i, card in enumerate(self.cards):
