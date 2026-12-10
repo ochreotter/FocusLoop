@@ -20,10 +20,14 @@ def checked_name(name):
     return name.strip()
 
 
+POMODORO_ID = "4a62264b-035a-40eb-aee7-90f027d536b7"
+
+
 def default_presets():
     focus, rest = default_phases(25, 5)
-    return [Preset("4a62264b-035a-40eb-aee7-90f027d536b7", "ポモドーロ",
-                   (replace(focus, name="Focus"), replace(rest, name="Break")))]
+    return [Preset(POMODORO_ID, "ポモドーロ",
+                   (replace(focus, name="Focus", show_loop=True),
+                    replace(rest, name="Break", show_loop=True)))]
 
 
 def decode_presets(raw):
@@ -38,7 +42,14 @@ def decode_presets(raw):
             raise ValueError("preset row")
         key = str(UUID(row["id"]))
         name = checked_name(row["name"])
-        phases = validate_phases(tuple(PhaseConfig(**phase) for phase in row["phases"]))
+        # Old built-in Pomodoro snapshots gain the new display option. All
+        # other legacy presets default to hidden; explicit values win.
+        if any(not isinstance(phase, dict) for phase in row["phases"]):
+            raise ValueError("invalid phase row")
+        phases = validate_phases(tuple(
+            PhaseConfig(**{"show_loop": key == POMODORO_ID, **phase})
+            for phase in row["phases"]
+        ))
         if any(p.id == key or p.name.casefold() == name.casefold() for p in result):
             raise ValueError("duplicate preset")
         result.append(Preset(key, name, phases))

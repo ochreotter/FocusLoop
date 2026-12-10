@@ -228,14 +228,15 @@ class Overlay(QWidget):
             painter.setPen(progress_pen)
             painter.drawArc(arc, *remaining_arc_angles(self.remaining_ratio))
 
-        loop_font = QFont("Segoe UI")
-        loop_font.setPixelSize(max(9, round(side * 0.055)))
-        loop_font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, max(1.0, side * 0.004))
-        painter.setFont(loop_font)
-        loop_rect = QRectF(x + side * 0.18, y + side * 0.66, side * 0.64, side * 0.11)
-        draw_shadowed_text(
-            painter, loop_rect, f"LOOP {self.loop_number:02d}", QColor("#E1E6F0"),
-        )
+        if self.phase_config.show_loop:
+            loop_font = QFont("Segoe UI")
+            loop_font.setPixelSize(max(9, round(side * 0.055)))
+            loop_font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, max(1.0, side * 0.004))
+            painter.setFont(loop_font)
+            loop_rect = QRectF(x + side * 0.18, y + side * 0.66, side * 0.64, side * 0.11)
+            draw_shadowed_text(
+                painter, loop_rect, f"{self.loop_number:02d}", QColor("#E1E6F0"),
+            )
 
         time_font = QFont("Consolas", self._render_font_size)
         time_font.setBold(True)

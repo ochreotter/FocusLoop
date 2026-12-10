@@ -100,7 +100,7 @@ class ContrastTextTests(unittest.TestCase):
         simple.close()
 
     def test_modern_title_is_above_clock_and_loop_is_below(self):
-        overlay = Overlay(PhaseConfig("作業", 45, font_size=300))
+        overlay = Overlay(PhaseConfig("作業", 45, font_size=300, show_loop=True))
         overlay.show()
         self.app.processEvents()
         with patch("focusloop.overlay.draw_shadowed_text", wraps=draw_shadowed_text) as draw:
@@ -108,7 +108,7 @@ class ContrastTextTests(unittest.TestCase):
             self.assertFalse(image.isNull())
             self.assertEqual(draw.call_count, 3)
             calls = draw.call_args_list
-            self.assertEqual(calls[0].args[2], "LOOP 01")
+            self.assertEqual(calls[0].args[2], "01")
             self.assertEqual(calls[1].args[2], "45:00")
             self.assertEqual(calls[2].args[2], "作業")
             loop_y = calls[0].args[1].center().y()
@@ -122,9 +122,9 @@ class ContrastTextTests(unittest.TestCase):
         overlay.close()
 
     def test_simple_and_modern_draw_text_with_shared_shadow(self):
-        for style, expected in (("simple", 1), ("modern", 3)):
-            with self.subTest(style=style):
-                overlay = Overlay(PhaseConfig("作業", 45, color="black", simple=(style == "simple")))
+        for style, show_loop, expected in (("simple", False, 1), ("simple", True, 1), ("modern", False, 2), ("modern", True, 3)):
+            with self.subTest(style=style, show_loop=show_loop):
+                overlay = Overlay(PhaseConfig("作業", 45, color="black", simple=(style == "simple"), show_loop=show_loop))
                 overlay.show()
                 self.app.processEvents()
                 with patch("focusloop.overlay.draw_shadowed_text", wraps=draw_shadowed_text) as draw:

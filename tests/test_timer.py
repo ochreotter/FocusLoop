@@ -275,6 +275,21 @@ class TimerTests(unittest.TestCase):
         for size in (8, 200, 300):
             self.assertEqual(PhaseConfig("作業", 45, font_size=size).font_size, size)
 
+    def test_show_loop_roundtrip_and_legacy_default(self):
+        import json
+        from dataclasses import asdict, replace
+        from focusloop.timer import default_phases, phases_from_json, phases_to_json
+        phases = default_phases()
+        self.assertFalse(phases[0].show_loop)
+        changed = (replace(phases[0], show_loop=True), phases[1])
+        self.assertEqual(phases_from_json(phases_to_json(changed)), changed)
+        rows = [asdict(p) for p in changed]
+        for row in rows:
+            row.pop("show_loop")
+        self.assertEqual(phases_from_json(json.dumps(rows)), phases)
+        with self.assertRaises(ValueError):
+            PhaseConfig("Invalid", 5, show_loop=1)
+
     def test_loop_count_increments_on_wrap_and_skipping(self):
         timer = FocusTimer(now=0.0)
         self.assertEqual(timer.loop_number, 1)

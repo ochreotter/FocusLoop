@@ -290,7 +290,7 @@ class CardSettingsTests(unittest.TestCase):
 
     def test_update_controls_show_version_without_changing_timer(self):
         version = self.dialog.version_label.text()
-        self.assertEqual(version, "1.1.1")
+        self.assertEqual(version, "1.2.0")
         self.assertEqual(self.dialog.update_button.text(), "更新を確認")
         self.assertTrue(self.dialog.update_button.isEnabled())
         phases = [card.snapshot() for card in self.dialog.cards]
@@ -491,7 +491,7 @@ class CardSettingsTests(unittest.TestCase):
                 "次のフェーズへ",
                 "現在のフェーズをリセット",
                 "ループ数をリセット",
-                "LOOP 01",
+                "01",
             ],
         )
         self.assertIs(footer.itemAt(0).widget(), self.dialog.pause_button)
@@ -525,7 +525,7 @@ class CardSettingsTests(unittest.TestCase):
             footer.itemAt(index).widget().click()
         self.assertEqual(calls, ["pause", "previous", "next", "timer", "loop"])
         self.dialog.set_loop_number(12)
-        self.assertEqual(footer.itemAt(5).widget().text(), "LOOP 12")
+        self.assertEqual(footer.itemAt(5).widget().text(), "12")
         self.dialog.set_pause_state(True)
         self.assertEqual(footer.itemAt(0).widget().text(), "再開")
 
@@ -605,7 +605,7 @@ class TabNavigationTests(unittest.TestCase):
         for widget in (
             card.name, card.minutes, card.color, card.gradient,
             card.gradient_end, card.size, card.opacity, card.simple,
-            card.topmost, card.hidden, card.position, card.notify, card.delete_button,
+            card.topmost, card.hidden, card.position, card.notify, card.show_loop, card.delete_button,
         ):
             self.assertEqual(widget.focusPolicy(), Qt.FocusPolicy.ClickFocus)
             self.assertFalse(bool(widget.focusPolicy() & Qt.FocusPolicy.TabFocus))
@@ -696,6 +696,28 @@ class AppRegressionTests(unittest.TestCase):
         self.directory.cleanup()
         self.app.processEvents()
 
+    def test_loop_display_option_is_per_phase_persisted_and_does_not_restart(self):
+        self.controller.show_settings()
+        dialog = self.controller.settings_dialog
+        timer = self.controller.timer_model
+        timer.pause()
+        timer.loop_number = 7
+        before = timer.remaining_seconds()
+        self.assertFalse(dialog.cards[0].show_loop.isChecked())
+        self.assertFalse(dialog.cards[1].show_loop.isChecked())
+        dialog.cards[0].show_loop.setChecked(True)
+        self.assertTrue(timer.phases[0].show_loop)
+        self.assertFalse(timer.phases[1].show_loop)
+        self.assertEqual(timer.remaining_seconds(), before)
+        self.assertEqual(timer.loop_number, 7)
+        from focusloop.timer import phases_from_json
+        saved = phases_from_json(self.controller.settings.value("phases_json"))
+        self.assertTrue(saved[0].show_loop)
+        self.assertFalse(saved[1].show_loop)
+        dialog.language_combo.setCurrentIndex(dialog.language_combo.findData("en"))
+        self.assertEqual(dialog.cards[0].show_loop.text(), "Show loop count")
+        self.assertTrue(dialog.cards[0].show_loop.isChecked())
+
     def test_preset_apply_save_reset_and_persistence(self):
         self.controller.show_settings()
         dialog = self.controller.settings_dialog
@@ -728,7 +750,7 @@ class AppRegressionTests(unittest.TestCase):
     def test_japanese_update_dialogs_use_polite_messages(self):
         self.controller.show_settings()
         self.assertEqual(self.controller.language, "ja")
-        release = Mock(version="1.2.0")
+        release = Mock(version="1.2.1")
 
         with patch.object(QMessageBox, "warning") as warning:
             self.controller._on_update_checked(None, "network error")
@@ -743,7 +765,7 @@ class AppRegressionTests(unittest.TestCase):
         ):
             self.controller._on_update_checked(release, None)
             message = info.call_args.args[2]
-            self.assertIn("新しいバージョン 1.2.0 を利用できます。", message)
+            self.assertIn("新しいバージョン 1.2.1 を利用できます。", message)
             self.assertIn("Windows配布版のみ対応しています。", message)
 
         with (
@@ -753,7 +775,7 @@ class AppRegressionTests(unittest.TestCase):
         ):
             self.controller._on_update_checked(release, None)
             message = question.call_args.args[2]
-            self.assertIn("1.2.0 に更新しますか？", message)
+            self.assertIn("1.2.1 に更新しますか？", message)
             self.assertIn("自動的に再起動します。", message)
 
         with patch.object(QMessageBox, "warning") as warning:
@@ -1154,7 +1176,7 @@ class AppRegressionTests(unittest.TestCase):
         self.assertEqual(self.controller.timer_model.loop_number, 2)
         self.assertEqual(self.controller.timer_model.remaining_seconds(), 2700)
         self.assertTrue(self.controller.timer_model.paused)
-        self.assertEqual(dialog.loop_label.text(), "LOOP 02")
+        self.assertEqual(dialog.loop_label.text(), "02")
 
         # Both loop reset paths preserve the actual countdown and phase.
         for reset in (self.controller.loop_reset_action.trigger,
@@ -1167,7 +1189,7 @@ class AppRegressionTests(unittest.TestCase):
             self.assertEqual(self.controller.timer_model.loop_number, 1)
             self.assertEqual(self.controller.timer_model.remaining_seconds(), before)
             self.assertEqual(self.controller.timer_model.current_phase, current)
-            self.assertEqual(dialog.loop_label.text(), "LOOP 01")
+            self.assertEqual(dialog.loop_label.text(), "01")
 
     def test_tray_actions_notifications_and_icons(self):
         labels = [x.text() for x in self.controller.menu.actions()]
