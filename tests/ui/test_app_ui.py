@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QLabel, QPushButton, QScrollArea, QSystemTrayIcon,
 )
 
-from focusloop.app import FocusLoopApp, PhaseCard, PhaseDragHandle, SettingsDialog
+from focusloop.app import FocusLoopApp, PhaseCard, PhaseDragHandle, SettingsDialog, PresetManagerDialog
 from focusloop.icons import clock_icon, clock_image
 from focusloop.overlay import remaining_arc_angles
 from focusloop.timer import COLOR_HEX, FocusTimer, PhaseConfig, default_phases
@@ -290,7 +290,7 @@ class CardSettingsTests(unittest.TestCase):
 
     def test_update_controls_show_version_without_changing_timer(self):
         version = self.dialog.version_label.text()
-        self.assertEqual(version, "1.2.0")
+        self.assertEqual(version, "1.3.0")
         self.assertEqual(self.dialog.update_button.text(), "更新を確認")
         self.assertTrue(self.dialog.update_button.isEnabled())
         phases = [card.snapshot() for card in self.dialog.cards]
@@ -473,8 +473,8 @@ class CardSettingsTests(unittest.TestCase):
         self.assertEqual(calls, [True])
         self.assertTrue(self.dialog.isVisible())
 
-    def test_footer_groups_live_loop_resets_pause_and_settings_initialize(self):
-        """Order must match the tray, with only LOOP remaining footer-only."""
+    def test_footer_groups_pause_and_settings_initialize(self):
+        """Order must match the tray."""
         root = self.dialog.layout()
         self.assertIs(root.itemAt(2).widget(), self.dialog.scroll)
         self.assertIs(root.itemAt(0).layout().itemAt(1).widget(),
@@ -484,27 +484,23 @@ class CardSettingsTests(unittest.TestCase):
         self.assertEqual(footer.spacing(), 6)
 
         self.assertEqual(
-            [footer.itemAt(i).widget().text() for i in range(6)],
+            [footer.itemAt(i).widget().text() for i in range(4)],
             [
                 "一時停止",
                 "前のフェーズへ",
                 "次のフェーズへ",
                 "現在のフェーズをリセット",
-                "ループ数をリセット",
-                "01",
             ],
         )
         self.assertIs(footer.itemAt(0).widget(), self.dialog.pause_button)
         self.assertIs(footer.itemAt(1).widget(), self.dialog.previous_button)
         self.assertIs(footer.itemAt(2).widget(), self.dialog.skip_button)
         self.assertIs(footer.itemAt(3).widget(), self.dialog.timer_reset_button)
-        self.assertIs(footer.itemAt(4).widget(), self.dialog.loop_reset_button)
-        self.assertIs(footer.itemAt(5).widget(), self.dialog.loop_label)
-        self.assertIsNotNone(footer.itemAt(6).spacerItem())
+        self.assertIsNotNone(footer.itemAt(4).spacerItem())
 
         # No spacer between settings reset and Close: both belong to one
         # right-aligned group using the same 6px as the left-hand controls.
-        right = footer.itemAt(7).layout()
+        right = footer.itemAt(5).layout()
         self.assertIsNotNone(right)
         self.assertEqual(right.spacing(), footer.spacing())
         self.assertEqual((right.contentsMargins().left(),
@@ -520,11 +516,9 @@ class CardSettingsTests(unittest.TestCase):
         self.dialog.previous_requested.connect(lambda: calls.append("previous"))
         self.dialog.skip_requested.connect(lambda: calls.append("next"))
         self.dialog.timer_reset.connect(lambda: calls.append("timer"))
-        self.dialog.loop_reset.connect(lambda: calls.append("loop"))
-        for index in range(5):
+        for index in range(4):
             footer.itemAt(index).widget().click()
-        self.assertEqual(calls, ["pause", "previous", "next", "timer", "loop"])
-        self.dialog.set_loop_number(12)
+        self.assertEqual(calls, ["pause", "previous", "next", "timer"])
         self.assertEqual(footer.itemAt(5).widget().text(), "12")
         self.dialog.set_pause_state(True)
         self.assertEqual(footer.itemAt(0).widget().text(), "再開")
@@ -565,7 +559,7 @@ class TabNavigationTests(unittest.TestCase):
             controls.extend((card.move_up, card.move_down, card.expand_button))
         controls.extend((
             dialog.add_button, dialog.pause_button, dialog.previous_button,
-            dialog.skip_button, dialog.timer_reset_button, dialog.loop_reset_button,
+            dialog.skip_button, dialog.timer_reset_button,
             dialog.initialize_button, dialog.close_button,
         ))
         return [widget for widget in controls if widget.isVisible()
@@ -605,7 +599,7 @@ class TabNavigationTests(unittest.TestCase):
         for widget in (
             card.name, card.minutes, card.color, card.gradient,
             card.gradient_end, card.size, card.opacity, card.simple,
-            card.topmost, card.hidden, card.position, card.notify, card.show_loop, card.delete_button,
+            card.topmost, card.hidden, card.position, card.notify, card.delete_button,
         ):
             self.assertEqual(widget.focusPolicy(), Qt.FocusPolicy.ClickFocus)
             self.assertFalse(bool(widget.focusPolicy() & Qt.FocusPolicy.TabFocus))
@@ -658,7 +652,7 @@ class TabNavigationTests(unittest.TestCase):
         self.assertEqual(len(self.dialog.cards), 2)
         self.assert_keyboard_navigation()
 
-        self.dialog.restore_defaults(default_phases(), loop_number=1)
+        self.dialog.restore_defaults(default_phases())
         self.app.processEvents()
         self.assert_keyboard_navigation()
 
@@ -696,27 +690,36 @@ class AppRegressionTests(unittest.TestCase):
         self.directory.cleanup()
         self.app.processEvents()
 
-    def test_loop_display_option_is_per_phase_persisted_and_does_not_restart(self):
+    def test_preset_manager_reorders_without_changing_timer(self):
         self.controller.show_settings()
         dialog = self.controller.settings_dialog
-        timer = self.controller.timer_model
-        timer.pause()
-        timer.loop_number = 7
-        before = timer.remaining_seconds()
-        self.assertFalse(dialog.cards[0].show_loop.isChecked())
-        self.assertFalse(dialog.cards[1].show_loop.isChecked())
-        dialog.cards[0].show_loop.setChecked(True)
-        self.assertTrue(timer.phases[0].show_loop)
-        self.assertFalse(timer.phases[1].show_loop)
-        self.assertEqual(timer.remaining_seconds(), before)
-        self.assertEqual(timer.loop_number, 7)
-        from focusloop.timer import phases_from_json
-        saved = phases_from_json(self.controller.settings.value("phases_json"))
-        self.assertTrue(saved[0].show_loop)
-        self.assertFalse(saved[1].show_loop)
-        dialog.language_combo.setCurrentIndex(dialog.language_combo.findData("en"))
-        self.assertEqual(dialog.cards[0].show_loop.text(), "Show loop count")
-        self.assertTrue(dialog.cards[0].show_loop.isChecked())
+        store = self.controller.preset_store
+        second = store.add("Custom", default_phases())
+        first = store.items[0]
+        self.controller.timer_model.pause()
+        before = self.controller.timer_model.remaining_seconds()
+        phases = self.controller.timer_model.phases
+        dialog._refresh_presets(second.id)
+        manager = PresetManagerDialog(dialog, store, "ja", second.id)
+        manager.changed.connect(lambda: dialog._refresh_presets(second.id))
+        manager.up.click()
+        self.assertEqual([p.id for p in store.items], [second.id, first.id])
+        self.assertEqual(dialog.preset_combo.itemData(1), second.id)
+        self.assertEqual(dialog.preset_combo.currentData(), second.id)
+        manager.down.click()
+        self.assertEqual([p.id for p in store.items], [first.id, second.id])
+        # InternalMove emits rowsMoved; exercise the same model signal.
+        self.assertTrue(manager.list.model().moveRows(
+            manager.list.rootIndex(), 1, 1, manager.list.rootIndex(), 0))
+        self.assertEqual([p.id for p in store.items], [second.id, first.id])
+        from focusloop.presets import PresetStore
+        self.assertEqual(PresetStore(self.controller.settings).items, store.items)
+        self.assertEqual(self.controller.timer_model.phases, phases)
+        self.assertEqual(self.controller.timer_model.remaining_seconds(), before)
+        self.assertTrue(self.controller.timer_model.paused)
+        self.assertFalse(hasattr(dialog, "loop_label"))
+        self.assertFalse(hasattr(dialog.cards[0], "show_loop"))
+        manager.close()
 
     def test_preset_apply_save_reset_and_persistence(self):
         self.controller.show_settings()
@@ -727,12 +730,10 @@ class AppRegressionTests(unittest.TestCase):
         dialog.preset_combo.setCurrentIndex(dialog.preset_combo.findData(default.id))
         self.assertEqual(self.controller.timer_model.phases, original)
         self.controller.timer_model.pause()
-        self.controller.timer_model.loop_number = 5
-        with patch.object(QMessageBox, "exec", return_value=QMessageBox.StandardButton.Yes):
+        with patch.object(QMessageBox, "exec", side_effect=AssertionError("unexpected confirmation")):
             dialog.preset_apply_button.click()
         self.assertEqual([p.minutes for p in self.controller.timer_model.phases], [25, 5])
         self.assertEqual(self.controller.timer_model.remaining_seconds(), 1500)
-        self.assertEqual(self.controller.timer_model.loop_number, 1)
         self.assertTrue(self.controller.timer_model.paused)
         dialog.cards[0].minutes.setValue(30)
         self.assertEqual(store.get(default.id).phases[0].minutes, 25)
@@ -750,7 +751,7 @@ class AppRegressionTests(unittest.TestCase):
     def test_japanese_update_dialogs_use_polite_messages(self):
         self.controller.show_settings()
         self.assertEqual(self.controller.language, "ja")
-        release = Mock(version="1.2.1")
+        release = Mock(version="1.3.1")
 
         with patch.object(QMessageBox, "warning") as warning:
             self.controller._on_update_checked(None, "network error")
@@ -765,7 +766,7 @@ class AppRegressionTests(unittest.TestCase):
         ):
             self.controller._on_update_checked(release, None)
             message = info.call_args.args[2]
-            self.assertIn("新しいバージョン 1.2.1 を利用できます。", message)
+            self.assertIn("新しいバージョン 1.3.1 を利用できます。", message)
             self.assertIn("Windows配布版のみ対応しています。", message)
 
         with (
@@ -775,7 +776,7 @@ class AppRegressionTests(unittest.TestCase):
         ):
             self.controller._on_update_checked(release, None)
             message = question.call_args.args[2]
-            self.assertIn("1.2.1 に更新しますか？", message)
+            self.assertIn("1.3.1 に更新しますか？", message)
             self.assertIn("自動的に再起動します。", message)
 
         with patch.object(QMessageBox, "warning") as warning:
@@ -908,7 +909,6 @@ class AppRegressionTests(unittest.TestCase):
         self.assertEqual(
             button.cursor().shape(), Qt.CursorShape.PointingHandCursor,
         )
-        original_loop = self.controller.timer_model.loop_number
         original_remaining = self.controller.timer_model.remaining_seconds()
 
         button.click()
@@ -924,7 +924,6 @@ class AppRegressionTests(unittest.TestCase):
         self.assertFalse(self.controller.timer_model.paused)
         self.assertEqual(button.text(), "一時停止")
         self.assertEqual(self.controller.pause_action.text(), "一時停止")
-        self.assertEqual(self.controller.timer_model.loop_number, original_loop)
 
         self.controller.toggle_pause()
         self.assertEqual(button.text(), "再開")
@@ -974,7 +973,6 @@ class AppRegressionTests(unittest.TestCase):
         self.controller.skip()
         self.assertEqual(self.controller.timer_model.current_phase.name, "作業中")
         self.assertFalse(self.controller.overlay.isVisible())
-        self.assertEqual(self.controller.timer_model.loop_number, 2)
 
         work.hidden.setChecked(False)
         self.assertTrue(self.controller.overlay.isVisible())
@@ -1087,7 +1085,7 @@ class AppRegressionTests(unittest.TestCase):
         self.assertEqual(restored.timer_model.phases[0].minutes, 25)
         restored.close()
 
-    def test_loop_reset_timer_reset_initialization_and_cancel(self):
+    def test_timer_reset_initialization_and_cancel(self):
         self.controller.show_settings()
         dialog = self.controller.settings_dialog
         first = dialog.cards[0]
@@ -1096,15 +1094,9 @@ class AppRegressionTests(unittest.TestCase):
         first.position.setCurrentIndex(first.position.findData("center"))
         first.topmost.setChecked(False)
         self.controller.timer_model.skip()
-        self.controller.timer_model.loop_number = 9
         self.controller.timer_model.pause()
         self.controller.update()
         before = self.controller.timer_model.remaining_seconds()
-        loop_reset = next(b for b in dialog.findChildren(QPushButton)
-                          if b.text() == "ループ数をリセット")
-        loop_reset.click()
-        self.assertEqual(self.controller.timer_model.loop_number, 1)
-        self.assertEqual(self.controller.timer_model.remaining_seconds(), before)
         timer_reset = next(b for b in dialog.findChildren(QPushButton)
                            if b.text() == "現在のフェーズをリセット")
         timer_reset.click()
@@ -1121,7 +1113,6 @@ class AppRegressionTests(unittest.TestCase):
             init.click()
         self.assertEqual(self.controller.timer_model.phases, default_phases())
         self.assertFalse(self.controller.timer_model.paused)
-        self.assertEqual(self.controller.timer_model.loop_number, 1)
         self.assertEqual(self.controller.overlay.clock_text, "45:00")
         self.assertTrue(dialog.isVisible())
         self.assertFalse(dialog.cards[0].simple.isChecked())
@@ -1129,10 +1120,10 @@ class AppRegressionTests(unittest.TestCase):
         self.assertFalse(dialog.cards[0].hidden.isChecked())
         self.assertEqual(dialog.cards[0].position.currentData(), "bottom_left")
 
-    def test_tray_footer_action_order_and_both_reset_entrypoints(self):
+    def test_tray_footer_action_order_and_navigation(self):
         expected = [
             "一時停止", "前のフェーズへ", "次のフェーズへ",
-            "現在のフェーズをリセット", "ループ数をリセット",
+            "現在のフェーズをリセット",
         ]
         tray_actions = self.controller.menu.actions()
         actual = [
@@ -1142,7 +1133,6 @@ class AppRegressionTests(unittest.TestCase):
                 self.controller.previous_action,
                 self.controller.skip_action,
                 self.controller.reset_action,
-                self.controller.loop_reset_action,
             )
         ]
         self.assertEqual(actual, expected)
@@ -1151,7 +1141,7 @@ class AppRegressionTests(unittest.TestCase):
         self.controller.show_settings()
         dialog = self.controller.settings_dialog
         footer = dialog.layout().itemAt(dialog.layout().count() - 1).layout()
-        self.assertEqual([footer.itemAt(i).widget().text() for i in range(5)],
+        self.assertEqual([footer.itemAt(i).widget().text() for i in range(4)],
                          expected)
 
         # Footer's next action must call the same skip operation as the tray.
@@ -1165,36 +1155,22 @@ class AppRegressionTests(unittest.TestCase):
         self.assertTrue(self.controller.timer_model.paused)
 
         # Both previous entrypoints navigate backward and keep the paused state.
-        self.controller.timer_model.loop_number = 3
         dialog.previous_button.click()
         self.assertEqual(self.controller.timer_model.current_phase.name, "休憩中")
-        self.assertEqual(self.controller.timer_model.loop_number, 2)
         self.assertEqual(self.controller.timer_model.remaining_seconds(), 900)
         self.assertTrue(self.controller.timer_model.paused)
         self.controller.previous_action.trigger()
         self.assertEqual(self.controller.timer_model.current_phase.name, "作業中")
-        self.assertEqual(self.controller.timer_model.loop_number, 2)
         self.assertEqual(self.controller.timer_model.remaining_seconds(), 2700)
         self.assertTrue(self.controller.timer_model.paused)
-        self.assertEqual(dialog.loop_label.text(), "02")
 
-        # Both loop reset paths preserve the actual countdown and phase.
-        for reset in (self.controller.loop_reset_action.trigger,
-                      dialog.loop_reset_button.click):
-            self.controller.timer_model.loop_number = 12
-            self.controller.update()
-            before = self.controller.timer_model.remaining_seconds()
-            current = self.controller.timer_model.current_phase
-            reset()
-            self.assertEqual(self.controller.timer_model.loop_number, 1)
-            self.assertEqual(self.controller.timer_model.remaining_seconds(), before)
-            self.assertEqual(self.controller.timer_model.current_phase, current)
-            self.assertEqual(dialog.loop_label.text(), "01")
+        self.assertFalse(hasattr(dialog, "loop_reset_button"))
+        self.assertFalse(hasattr(self.controller, "loop_reset_action"))
 
     def test_tray_actions_notifications_and_icons(self):
         labels = [x.text() for x in self.controller.menu.actions()]
         for value in ("一時停止", "前のフェーズへ", "次のフェーズへ",
-                      "現在のフェーズをリセット", "ループ数をリセット",
+                      "現在のフェーズをリセット",
                       "設定", "終了"):
             self.assertIn(value, labels)
         with patch.object(self.controller, "show_settings") as show:

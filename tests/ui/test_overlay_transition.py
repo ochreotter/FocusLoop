@@ -86,7 +86,7 @@ class OverlayPhaseTransitionTests(unittest.TestCase):
             font_size=200, position="top_right", simple=True, topmost=False,
             color="mint", opacity=70,
         )
-        self.overlay.set_clock("15:00", phase, 0.9, 2)
+        self.overlay.set_clock("15:00", phase, 0.9)
         self.app.processEvents()
 
         names = [event[0] for event in self.overlay.events]

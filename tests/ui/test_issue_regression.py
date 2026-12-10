@@ -89,15 +89,9 @@ class IssueIntegrationTests(unittest.TestCase):
         self.assertEqual(self.controller.timer_model.phases[0].name, "集中")
         self.assertTrue(self.controller.timer_model.phases[0].simple)
 
-        self.controller.timer_model.loop_number = 12
         self.controller.timer_model.pause()
         self.controller.update()
-        loop_reset = next(b for b in dialog.findChildren(QPushButton)
-                          if b.text() == "ループ数をリセット")
-        before = self.controller.timer_model.remaining_seconds()
-        loop_reset.click()
-        self.assertEqual(self.controller.timer_model.loop_number, 1)
-        self.assertEqual(self.controller.timer_model.remaining_seconds(), before)
+        self.assertFalse(hasattr(dialog, "loop_reset_button"))
         with patch.object(QMessageBox, "exec", return_value=QMessageBox.StandardButton.Yes):
             dialog.findChild(QPushButton, "initialize_button").click()
         self.assertEqual(self.controller.timer_model.phases, default_phases())
@@ -141,15 +135,14 @@ class IssueIntegrationTests(unittest.TestCase):
         self.assertFalse(other.overlay.windowFlags() & Qt.WindowType.WindowStaysOnTopHint)
         other.close()
 
-    def test_05_08_18_34_41_active_defaults_and_saved_counter(self):
+    def test_05_08_18_34_41_active_defaults_and_obsolete_counter(self):
         self.assertEqual(self.controller.timer_model.phases, default_phases())
-        self.assertEqual(self.controller.timer_model.loop_number, 1)
         self.assertEqual(len(COLOR_HEX), 7)
-        self.controller.timer_model.loop_number = 12
-        self.controller.update()
-        self.assertEqual(int(self.controller.settings.value("loop_number")), 12)
-        self.controller._reset_loop_count()
-        self.assertEqual(int(self.controller.settings.value("loop_number")), 1)
+        self.assertFalse(self.controller.settings.contains("loop_number"))
+        self.controller.settings.setValue("loop_number", 12)
+        other = FocusLoopApp(self.app)
+        self.assertFalse(other.settings.contains("loop_number"))
+        other.close()
 
 
 if __name__ == "__main__":

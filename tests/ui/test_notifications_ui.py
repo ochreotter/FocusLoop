@@ -59,11 +59,9 @@ class NotificationPreferenceTests(unittest.TestCase):
         dialog = self.controller.settings_dialog
         self.controller.tray = Mock()
         remaining = self.controller.timer_model.remaining_seconds()
-        original_loop = self.controller.timer_model.loop_number
         dialog.cards[0].notify.setChecked(False)
         self.assertEqual([p.notify for p in self.controller.timer_model.phases], [False, True])
         self.assertEqual(self.controller.timer_model.phase_index, 0)
-        self.assertEqual(self.controller.timer_model.loop_number, original_loop)
         self.assertLessEqual(abs(self.controller.timer_model.remaining_seconds() - remaining), 1)
         self.assertFalse(self.controller.settings.contains("notifications_enabled"))
 
