@@ -20,7 +20,7 @@ ENGLISH = {
     "選択したプリセットを削除しますか？": "Delete selected preset?",
     "現在のフェーズ設定は維持されます。": "Current phase settings will be kept.",
     "名前変更": "Rename",
-    "フェーズ・色・サイズ・表示位置・表示モード・最前面を初期値に戻し、作業中45:00からタイマーを再開します。登録済みプリセットは維持されます。この操作は取り消せません。": "Restore default phases and restart the timer at the first phase (45:00). Saved presets will be kept. This action cannot be undone.",
+    "フェーズ・色・サイズ・表示位置・表示モード・最前面を初期値に戻し、Focus 45:00からタイマーを再開し、標準の3プリセットを復元します。その他のプリセットは維持されます。この操作は取り消せません。": "Restore default phases and restart the timer at the first phase (45:00). The three factory presets will be restored; other presets will be kept. This action cannot be undone.",
     "言語": "Language",
     "通知する": "Notify on start",
     "通知": "Notifications",

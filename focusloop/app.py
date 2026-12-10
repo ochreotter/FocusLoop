@@ -692,7 +692,7 @@ class SettingsDialog(QDialog):
         self.scroll.setWidgetResizable(True)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.scroll.setWidget(self.cards_container)
-        self._render_cards([asdict(phase) for phase in timer.phases], timer.phase_index)
+        self._render_cards([asdict(phase) for phase in timer.phases])
 
         add_button = QPushButton(tr("＋ フェーズを追加", self.language), self)
         self.add_button = add_button
@@ -918,7 +918,7 @@ class SettingsDialog(QDialog):
         self.update_button.setText(text or tr("更新を確認", self.language))
 
     def _render_cards(
-        self, rows: list[dict], expanded_index: int = 0,
+        self, rows: list[dict],
         expanded_indices: set[int] | None = None,
     ) -> None:
         self._rendering = True
@@ -934,7 +934,7 @@ class SettingsDialog(QDialog):
                 self.cards_layout.insertWidget(i, card)
                 card.show()
             open_indices = (
-                {expanded_index} if expanded_indices is None else expanded_indices
+                set(range(len(rows))) if expanded_indices is None else expanded_indices
             )
             for index in open_indices:
                 if 0 <= index < len(self.cards):
@@ -1032,7 +1032,7 @@ class SettingsDialog(QDialog):
     def _confirm_initialize(self) -> None:
         details = (
             "フェーズ・色・サイズ・表示位置・表示モード・最前面を初期値に戻し、"
-            "作業中45:00からタイマーを再開します。登録済みプリセットは維持されます。この操作は取り消せません。"
+            "Focus 45:00からタイマーを再開し、標準の3プリセットを復元します。その他のプリセットは維持されます。この操作は取り消せません。"
         )
         if confirm_change(
             self, f"FocusLoop - {tr('設定初期化', self.language)}",
@@ -1046,7 +1046,7 @@ class SettingsDialog(QDialog):
         self._render_cards([asdict(phase) for phase in phases])
         self.result_phases = phases
         self.set_pause_state(False)
-        self._refresh_presets()
+        self._refresh_presets(self.preset_store.active_id)
 
     def set_pause_state(self, paused: bool) -> None:
         self._paused = paused
@@ -1099,11 +1099,12 @@ class FocusLoopApp(QObject):
         self.language = stored_language if stored_language in LANGUAGES else "ja"
         # 1.0.2 and earlier stored one global flag. Apply it to every
         # legacy phase only when that phase has no explicit notify setting.
-        legacy_notify = self.settings.value(
-            "notifications_enabled", True, type=bool
+        legacy_notify = (
+            self.settings.value("notifications_enabled", type=bool)
+            if self.settings.contains("notifications_enabled") else None
         )
         old_work = _int_setting(self.settings, "work_minutes", 45, 1, 240)
-        old_break = _int_setting(self.settings, "break_minutes", 15, 1, 240)
+        old_break = _int_setting(self.settings, "break_minutes", 10, 1, 240)
         legacy_font_size = (
             _int_setting(self.settings, "font_size", DEFAULT_FONT_SIZE, MIN_FONT_SIZE, MAX_FONT_SIZE)
             if self.settings.contains("font_size") else None
@@ -1280,7 +1281,7 @@ class FocusLoopApp(QObject):
         for key in self.settings.allKeys():
             if key != "presets_json":
                 self.settings.remove(key)
-        self.preset_store.set_active(None)
+        self.preset_store.restore_defaults()
         self.settings.setValue("language", self.language)
         self.settings.setValue("phases_json", phases_to_json(phases))
         self.settings.sync()
