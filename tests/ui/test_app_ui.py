@@ -248,7 +248,7 @@ class CardSettingsTests(unittest.TestCase):
 
     def test_update_controls_show_version_without_changing_timer(self):
         version = self.dialog.version_label.text()
-        self.assertEqual(version, "1.0.0")
+        self.assertEqual(version, "1.1.0")
         self.assertEqual(self.dialog.update_button.text(), "更新を確認")
         self.assertTrue(self.dialog.update_button.isEnabled())
         phases = [card.snapshot() for card in self.dialog.cards]
@@ -434,7 +434,7 @@ class CardSettingsTests(unittest.TestCase):
     def test_footer_groups_live_loop_resets_pause_and_settings_initialize(self):
         """Order must match the tray, with only LOOP remaining footer-only."""
         root = self.dialog.layout()
-        self.assertIs(root.itemAt(1).widget(), self.dialog.scroll)
+        self.assertIs(root.itemAt(2).widget(), self.dialog.scroll)
         self.assertIs(root.itemAt(0).layout().itemAt(1).widget(),
                       self.dialog.language_combo)
         footer = root.itemAt(root.count() - 1).layout()
@@ -516,7 +516,9 @@ class TabNavigationTests(unittest.TestCase):
     def tab_controls(self):
         """Return the intended screen order, skipping disabled or hidden buttons."""
         dialog = self.dialog
-        controls = [dialog.language_combo, dialog.update_button]
+        controls = [dialog.language_combo, dialog.update_button, dialog.preset_combo,
+                    dialog.preset_apply_button, dialog.preset_save_button,
+                    dialog.preset_overwrite_button, dialog.preset_manage_button]
         for card in dialog.cards:
             controls.extend((card.move_up, card.move_down, card.expand_button))
         controls.extend((
@@ -652,10 +654,39 @@ class AppRegressionTests(unittest.TestCase):
         self.directory.cleanup()
         self.app.processEvents()
 
+    def test_preset_apply_save_reset_and_persistence(self):
+        self.controller.show_settings()
+        dialog = self.controller.settings_dialog
+        store = self.controller.preset_store
+        original = self.controller.timer_model.phases
+        default = store.items[0]
+        dialog.preset_combo.setCurrentIndex(dialog.preset_combo.findData(default.id))
+        self.assertEqual(self.controller.timer_model.phases, original)
+        self.controller.timer_model.pause()
+        self.controller.timer_model.loop_number = 5
+        with patch.object(QMessageBox, "exec", return_value=QMessageBox.StandardButton.Yes):
+            dialog.preset_apply_button.click()
+        self.assertEqual([p.minutes for p in self.controller.timer_model.phases], [25, 5])
+        self.assertEqual(self.controller.timer_model.remaining_seconds(), 1500)
+        self.assertEqual(self.controller.timer_model.loop_number, 1)
+        self.assertTrue(self.controller.timer_model.paused)
+        dialog.cards[0].minutes.setValue(30)
+        self.assertEqual(store.get(default.id).phases[0].minutes, 25)
+        with patch.object(dialog, "_preset_name", return_value="Custom"):
+            dialog.preset_save_button.click()
+        custom = store.items[-1]
+        self.assertEqual(custom.phases[0].minutes, 30)
+        self.controller._initialize_defaults()
+        self.assertEqual(self.controller.timer_model.phases, default_phases())
+        self.assertEqual(store.get(custom.id).phases[0].minutes, 30)
+        self.assertIsNone(store.active_id)
+        from focusloop.presets import PresetStore
+        self.assertEqual(PresetStore(self.controller.settings).items, store.items)
+
     def test_japanese_update_dialogs_use_polite_messages(self):
         self.controller.show_settings()
         self.assertEqual(self.controller.language, "ja")
-        release = Mock(version="1.0.7")
+        release = Mock(version="1.1.1")
 
         with patch.object(QMessageBox, "warning") as warning:
             self.controller._on_update_checked(None, "network error")
@@ -670,7 +701,7 @@ class AppRegressionTests(unittest.TestCase):
         ):
             self.controller._on_update_checked(release, None)
             message = info.call_args.args[2]
-            self.assertIn("新しいバージョン 1.0.7 を利用できます。", message)
+            self.assertIn("新しいバージョン 1.1.1 を利用できます。", message)
             self.assertIn("Windows配布版のみ対応しています。", message)
 
         with (
@@ -680,7 +711,7 @@ class AppRegressionTests(unittest.TestCase):
         ):
             self.controller._on_update_checked(release, None)
             message = question.call_args.args[2]
-            self.assertIn("1.0.7 に更新しますか？", message)
+            self.assertIn("1.1.1 に更新しますか？", message)
             self.assertIn("自動的に再起動します。", message)
 
         with patch.object(QMessageBox, "warning") as warning:
