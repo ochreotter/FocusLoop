@@ -21,7 +21,7 @@ class PresetTests(unittest.TestCase):
         settings = FakeSettings()
         store = PresetStore(settings)
         self.assertEqual([p.name for p in store.items],
-                         ["45 / 10 default", "45 / 10 Simple", "25 / 05 Pomodoro"])
+                         ["45 / 10 Default", "45 / 10 Simple", "25 / 05 Pomodoro"])
         self.assertEqual(store.active_id, store.items[0].id)
         self.assertEqual(store.items[0].phases, default_phases())
         self.assertEqual([p.minutes for p in store.items[1].phases], [45, 10])
@@ -38,6 +38,27 @@ class PresetTests(unittest.TestCase):
         for item in list(store.items):
             store.delete(item.id)
         self.assertEqual(PresetStore(settings).items, [])
+
+    def test_old_factory_name_migrates_without_changing_saved_settings(self):
+        settings = FakeSettings()
+        store = PresetStore(settings)
+        factory = store.items[0]
+        custom = store.add("Custom", default_phases(90, 20))
+        store.overwrite(factory.id, default_phases(60, 15))
+        store.reorder([custom.id] + [p.id for p in store.items if p.id != custom.id])
+        store.set_active(custom.id)
+        payload = json.loads(settings["presets_json"])
+        next(p for p in payload["presets"] if p["id"] == factory.id)["name"] = "45 / 10 default"
+        settings["presets_json"] = json.dumps(payload)
+        restored = PresetStore(settings)
+        self.assertEqual(restored.items, store.items)
+        self.assertEqual(restored.active_id, custom.id)
+        self.assertEqual(restored.get(factory.id).phases, default_phases(60, 15))
+        self.assertEqual(PresetStore(settings).items, restored.items)
+        restored.rename(factory.id, "My default")
+        self.assertEqual(PresetStore(settings).get(factory.id).name, "My default")
+        restored.delete(factory.id)
+        self.assertIsNone(PresetStore(settings).get(factory.id))
 
     def test_reset_restores_factory_presets_and_keeps_custom(self):
         settings = FakeSettings()

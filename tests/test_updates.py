@@ -18,7 +18,7 @@ from unittest.mock import patch
 from focusloop import updates
 
 
-def release_json(version="1.3.2", archive=b"zip"):
+def release_json(version="1.3.3", archive=b"zip"):
     return {
         "tag_name": version, "draft": False, "prerelease": False,
         "assets": [{
@@ -61,8 +61,8 @@ class ReleaseCheckTests(unittest.TestCase):
         self.assertIsNone(updates.release_from_payload(release_json("0.9.9")))
         self.assertIsNone(updates.release_from_payload(release_json("1.0.0"), current="1.0.6"))
         self.assertEqual(updates.release_from_payload(release_json("1.0.1"), current="1.0.0").version, "1.0.1")
-        self.assertEqual(updates.release_from_payload(release_json("1.3.2")).version, "1.3.2")
-        for invalid in ("v1.3.2", "1.3.2-beta", "1.0", "main", ""):
+        self.assertEqual(updates.release_from_payload(release_json("1.3.3")).version, "1.3.3")
+        for invalid in ("v1.3.3", "1.3.3-beta", "1.0", "main", ""):
             with self.subTest(invalid=invalid), self.assertRaises(updates.UpdateError):
                 updates.parse_version(invalid)
 
@@ -88,7 +88,7 @@ class ReleaseCheckTests(unittest.TestCase):
         response = io.BytesIO(json.dumps(release_json()).encode())
         with patch.object(updates.urllib.request, "urlopen", return_value=response) as get:
             release = updates.check_latest_release()
-        self.assertEqual(release.version, "1.3.2")
+        self.assertEqual(release.version, "1.3.3")
         self.assertEqual(get.call_args.args[0].full_url, updates.RELEASES_URL)
 
 
