@@ -34,7 +34,7 @@ def default_presets():
     pomodoro_focus = replace(focus, minutes=25, color="amber", gradient_end="violet")
     pomodoro_rest = replace(rest, minutes=5)
     return [
-        Preset(DEFAULT_ID, "45 / 10 default", (focus, rest)),
+        Preset(DEFAULT_ID, "45 / 10 Default", (focus, rest)),
         Preset(SIMPLE_ID, "45 / 10 Simple", (simple_focus, simple_rest)),
         Preset(POMODORO_ID, "25 / 05 Pomodoro", (pomodoro_focus, pomodoro_rest)),
     ]
@@ -90,6 +90,12 @@ class PresetStore:
             stored = settings.value("active_preset_id")
             if self.get(stored) is not None:
                 self.active_id = stored
+            # Correct only the old factory label; preserve custom names,
+            # phase snapshots, order, selection and deleted presets.
+            item = self.get(DEFAULT_ID)
+            if item is not None and item.name == "45 / 10 default":
+                self.items[self.items.index(item)] = replace(item, name="45 / 10 Default")
+                self._save()
 
     def _save(self):
         if self.error:
