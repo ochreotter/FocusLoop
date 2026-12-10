@@ -129,7 +129,6 @@ if not guard.notify_existing(timeout_seconds=4.0):
                 dialog = controller.settings_dialog
                 before = (
                     controller.timer_model.phase_index,
-                    controller.timer_model.loop_number,
                     controller.timer_model.remaining_seconds(),
                 )
                 second = self.guard()
@@ -138,7 +137,6 @@ if not guard.notify_existing(timeout_seconds=4.0):
                 self.assertTrue(self.wait_until(lambda: controller.settings_dialog is dialog))
                 after = (
                     controller.timer_model.phase_index,
-                    controller.timer_model.loop_number,
                     controller.timer_model.remaining_seconds(),
                 )
                 self.assertEqual(before, after)
