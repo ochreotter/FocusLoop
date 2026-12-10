@@ -109,6 +109,9 @@ class ReleaseContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as dirname:
             root = Path(dirname)
             (root / "docs").mkdir()
+            (root / "licenses").mkdir()
+            for name in package_windows.LICENSE_FILES:
+                (root / "licenses" / name).write_bytes((ROOT / "licenses" / name).read_bytes())
             (root / "dist" / "FocusLoop" / "_internal").mkdir(parents=True)
             for path in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
                 (root / path).write_text("Test notice", encoding="utf-8")
@@ -163,6 +166,9 @@ class ReleaseContractTests(unittest.TestCase):
                 ):
                     with self.subTest(required=required):
                         self.assertIn(required, names)
+                for name in package_windows.LICENSE_FILES:
+                    self.assertEqual(archive.read("FocusLoop/licenses/" + name),
+                                     (ROOT / "licenses" / name).read_bytes())
                 deps = archive.read("FocusLoop/DEPENDENCIES.txt").decode("utf-8")
                 self.assertIn(f"Qt=={package_windows.QT_VERSION}", deps)
                 self.assertIn("qt-everywhere-src-6.12.0.tar.xz", deps)

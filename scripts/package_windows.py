@@ -33,10 +33,8 @@ APPROVED_QT_PLUGINS = frozenset({
     "qoffscreen.dll", "qwindows.dll", "qmodernwindowsstyle.dll",
     "qcertonlybackend.dll", "qopensslbackend.dll", "qschannelbackend.dll",
 })
-LICENSE_URLS = {
-    "LGPL-3.0.txt": "https://www.gnu.org/licenses/lgpl-3.0.txt",
-    "GPL-3.0.txt": "https://www.gnu.org/licenses/gpl-3.0.txt",
-}
+# Verbatim GNU license documents copied from the GNU GCC source mirror.
+LICENSE_FILES = ("LGPL-3.0.txt", "GPL-3.0.txt")
 MINIMUM_LICENSE_SIZE = 4000
 
 
@@ -115,8 +113,12 @@ def package() -> Path:
     shutil.copy2(ROOT / "THIRD_PARTY_NOTICES.md", BUNDLE / "THIRD_PARTY_NOTICES.md")
     shutil.copy2(ROOT / "docs" / "library-replacement.md", BUNDLE / "LIBRARY_REPLACEMENT.md")
 
-    for name, url in LICENSE_URLS.items():
-        _retrieve(url, licenses / name, b"GNU ")
+    for name in LICENSE_FILES:
+        source = ROOT / "licenses" / name
+        content = source.read_bytes()
+        if len(content) < MINIMUM_LICENSE_SIZE or b"GNU " not in content:
+            raise RuntimeError(f"Missing or invalid bundled license: {name}")
+        shutil.copy2(source, licenses / name)
 
     python_license = Path(sys.executable).parent / "LICENSE.txt"
     if python_license.is_file():

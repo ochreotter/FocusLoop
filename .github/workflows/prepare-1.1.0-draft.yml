@@ -36,7 +36,14 @@ jobs:
       - name: Package Windows ZIP and legal notices
         run: python -m scripts.package_windows
       - name: Verify and stage Qt and PySide source archives
-        run: python -m scripts.fetch_release_sources
+        shell: pwsh
+        run: |
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            python -m scripts.fetch_release_sources
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($attempt -eq 3) { throw 'Source staging failed after three attempts; release not created' }
+            Start-Sleep -Seconds 5
+          }
       - name: Create version tag and draft release with reviewed source assets
         shell: pwsh
         env:

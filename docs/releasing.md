@@ -44,3 +44,7 @@ git push origin 1.0.0
 - バンドル DLL／プラグインの許可リストは未調査の同梱物を検知するためのもの。使っていないものは減らし、実際の ZIP を調査して個別の第三者ライセンス・著作権表示を確認する。
 - `python -m scripts.fetch_release_sources` でハッシュ確認済みの 6.12.0 アーカイブをステージし、Windows ZIP と同じ公開先で入手できる状態にする。案内文だけで配布したことにはしない。
 - Windows で ZIP 展開後の起動、設定、タイマー、トレイ、通知、日本語IME、DLL置換、更新経路を確認してから公開する。
+
+### GNUライセンス文書の取得元
+
+`licenses/GPL-3.0.txt` と `licenses/LGPL-3.0.txt` は GNU GCC の公開ソースミラー（[COPYING3](https://github.com/gcc-mirror/gcc/blob/master/COPYING3)、[COPYING3.LIB](https://github.com/gcc-mirror/gcc/blob/master/COPYING3.LIB)）の原文を保持しています。Windowsパッケージはこの原文を同梱します。FocusLoop本体のMITライセンスは変更しません。
