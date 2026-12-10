@@ -39,6 +39,7 @@ Python is **not** required for the packaged Windows app. Keep the entire extract
 - **One instance per user.** Running FocusLoop again while it is in the system tray opens the existing settings window instead of launching another timer.
 - **Per-phase notifications.** Enable or disable Windows notifications separately for each phase. The setting applies when that phase starts, including automatic transitions and manual skips. Existing global notification preferences are migrated automatically.
 - **English and Japanese UI.** Switch languages instantly without resetting the timer. Phase names are never automatically translated.
+- **Named presets.** Save, apply, overwrite, rename or delete complete phase configurations. A Pomodoro preset (Focus 25 min / Break 5 min) is included on first launch. Applying a preset restarts at the first phase and LOOP 01, preserving pause state. Edits affect the current configuration only until explicitly saved; resetting settings keeps presets.
 - **Settings saved automatically.** Changes take effect immediately and persist across launches.
 - **In-app updates.** Check GitHub Releases, verify the downloaded Windows package, and restart into the new version, with rollback attempted on failure.
 - **Safer settings navigation.** Mouse-wheel scrolling does not accidentally change dropdown selections or duration values.
@@ -65,7 +66,7 @@ All settings can be customized per phase.
 - **Right-click the tray icon** to access timer controls.
 - **Drag the ⠿ handle**, or use a phase card's up/down buttons, to reorder phases.
 - **Edit a phase** to change its duration, appearance, visibility, and position.
-- **Click Close** when finished. Changes are saved immediately; there is no Apply button.
+- **Click Close** when finished. Phase edits are saved immediately; the preset Apply button only loads the selected preset.
 - **Use Reset settings** to restore the defaults after confirming the action.
 
 Changing phase order or duration restarts from the first phase. Appearance changes preserve the remaining time. A **Hidden** phase continues running without displaying the overlay.

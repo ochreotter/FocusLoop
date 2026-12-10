@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QLabel,
     QLineEdit,
+    QInputDialog,
     QMenu,
     QScrollArea,
     QMessageBox,
@@ -36,6 +37,7 @@ from .geometry import tray_menu_position
 from .i18n import LANGUAGES, translate as tr
 from .icons import clock_icon
 from .overlay import Overlay
+from .presets import PresetStore
 from . import updates
 from .timer import (
     COLOR_PRESETS,
@@ -477,9 +479,11 @@ class SettingsDialog(QDialog):
     initialize_requested = Signal()
     language_changed = Signal(str)
     update_requested = Signal()
+    preset_applied = Signal(object)
 
     def __init__(
         self, parent, timer: FocusTimer, language: str = "ja",
+        preset_store: PresetStore | None = None,
     ) -> None:
         super().__init__(parent)
         self.language = language if language in LANGUAGES else "ja"
@@ -489,6 +493,7 @@ class SettingsDialog(QDialog):
         self.result_phases: tuple[PhaseConfig, ...] | None = None
         self._rendering = False
         self._paused = timer.paused
+        self.preset_store = preset_store if preset_store is not None else PresetStore()
         self.language_label = QLabel(tr("言語", self.language), self)
         self.language_combo = NoWheelComboBox(self)
         self.language_combo.setObjectName("language_combo")
@@ -507,6 +512,30 @@ class SettingsDialog(QDialog):
         self.update_button.setObjectName("update_button")
         self.update_button.clicked.connect(self.update_requested.emit)
         language_row.addWidget(self.update_button)
+        self.preset_label = QLabel(self)
+        self.preset_combo = NoWheelComboBox(self)
+        self.preset_combo.setObjectName("preset_combo")
+        self.preset_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.preset_combo.setMinimumContentsLength(12)
+        self.preset_apply_button = QPushButton(self)
+        self.preset_save_button = QPushButton(self)
+        self.preset_overwrite_button = QPushButton(self)
+        self.preset_manage_button = QPushButton(self)
+        preset_row = QHBoxLayout()
+        preset_row.addWidget(self.preset_label)
+        preset_row.addWidget(self.preset_combo, 1)
+        for name, button, callback in (
+            ("preset_apply", self.preset_apply_button, self._apply_preset),
+            ("preset_save", self.preset_save_button, self._save_preset),
+            ("preset_overwrite", self.preset_overwrite_button, self._overwrite_preset),
+            ("preset_manage", self.preset_manage_button, self._manage_preset),
+        ):
+            button.setObjectName(name)
+            button.clicked.connect(callback)
+            preset_row.addWidget(button)
+        self.preset_combo.currentIndexChanged.connect(self._preset_controls)
+        self._translate_presets()
+        self._refresh_presets(self.preset_store.active_id)
         self.loop_label = QLabel(f"LOOP {timer.loop_number:02d}", self)
         self.pause_button = QPushButton(self)
         self.pause_button.setObjectName("pause_button")
@@ -581,6 +610,7 @@ class SettingsDialog(QDialog):
 
         layout = QVBoxLayout(self)
         layout.addLayout(language_row)
+        layout.addLayout(preset_row)
         layout.addWidget(self.scroll, 1)
         layout.addWidget(add_button)
         layout.addWidget(note)
@@ -588,6 +618,128 @@ class SettingsDialog(QDialog):
         self._set_button_cursors()
         self._set_tab_order()
         self._resize_for_initial_phase_capacity()
+
+    def _translate_presets(self) -> None:
+        for widget, label in (
+            (self.preset_label, "プリセット"),
+            (self.preset_apply_button, "適用"),
+            (self.preset_save_button, "新規保存"),
+            (self.preset_overwrite_button, "上書き保存"),
+            (self.preset_manage_button, "管理"),
+        ):
+            widget.setText(tr(label, self.language))
+
+    def _refresh_presets(self, selected=None) -> None:
+        self.preset_combo.blockSignals(True)
+        try:
+            self.preset_combo.clear()
+            label = "プリセットを読み込めません。" if self.preset_store.error else "プリセットを選択"
+            self.preset_combo.addItem(tr(label, self.language), None)
+            for item in self.preset_store.items:
+                self.preset_combo.addItem(item.name, item.id)
+            self.preset_combo.setCurrentIndex(max(0, self.preset_combo.findData(selected)))
+        finally:
+            self.preset_combo.blockSignals(False)
+        self._preset_controls()
+
+    def _preset_controls(self, *_args) -> None:
+        available = not self.preset_store.error
+        selected = available and self.preset_store.get(self.preset_combo.currentData()) is not None
+        self.preset_combo.setEnabled(available)
+        self.preset_save_button.setEnabled(available)
+        for button in (self.preset_apply_button, self.preset_overwrite_button, self.preset_manage_button):
+            button.setEnabled(selected)
+
+    def _preset_snapshot(self):
+        return tuple(PhaseConfig(**{**card.snapshot(), "name": card.snapshot()["name"].strip()})
+                     for card in self.cards)
+
+    def _preset_error(self) -> None:
+        QMessageBox.warning(self, "FocusLoop",
+                            tr("プリセット名またはフェーズの設定が無効です。名前の重複も確認してください。", self.language))
+
+    def _preset_name(self, initial=""):
+        name, ok = QInputDialog.getText(self, tr("プリセット", self.language),
+                                        tr("プリセット名", self.language), text=initial)
+        return name if ok else None
+
+    def _save_preset(self) -> None:
+        name = self._preset_name()
+        if name is None:
+            return
+        try:
+            item = self.preset_store.add(name, self._preset_snapshot())
+        except ValueError:
+            self._preset_error()
+            return
+        self._refresh_presets(item.id)
+
+    def _apply_preset(self) -> None:
+        item = self.preset_store.get(self.preset_combo.currentData())
+        if item is None:
+            return
+        if not confirm_change(self, tr("プリセット", self.language),
+                              tr("選択したプリセットを適用しますか？", self.language),
+                              tr("現在のフェーズ設定を置き換え、先頭のフェーズ・LOOP 01に戻ります。", self.language),
+                              tr("適用", self.language), self.language):
+            return
+        self.preset_store.set_active(item.id)
+        self._render_cards([asdict(phase) for phase in item.phases])
+        self.result_phases = item.phases
+        self.set_loop_number(1)
+        self.preset_applied.emit(item.phases)
+
+    def _overwrite_preset(self) -> None:
+        item = self.preset_store.get(self.preset_combo.currentData())
+        if item is None:
+            return
+        if not confirm_change(self, tr("プリセット", self.language),
+                              tr("選択したプリセットを上書きしますか？", self.language),
+                              tr("この操作は取り消せません。", self.language),
+                              tr("上書き保存", self.language), self.language):
+            return
+        try:
+            self.preset_store.overwrite(item.id, self._preset_snapshot())
+        except ValueError:
+            self._preset_error()
+            return
+
+    def _rename_preset(self) -> None:
+        item = self.preset_store.get(self.preset_combo.currentData())
+        if item is None:
+            return
+        name = self._preset_name(item.name)
+        if name is None:
+            return
+        try:
+            self.preset_store.rename(item.id, name)
+        except ValueError:
+            self._preset_error()
+            return
+        self._refresh_presets(item.id)
+
+    def _delete_preset(self) -> None:
+        item = self.preset_store.get(self.preset_combo.currentData())
+        if item is None:
+            return
+        if confirm_change(self, tr("プリセット", self.language),
+                          tr("選択したプリセットを削除しますか？", self.language),
+                          tr("現在のフェーズ設定は維持されます。", self.language),
+                          tr("削除する", self.language), self.language):
+            self.preset_store.delete(item.id)
+            self._refresh_presets()
+
+    def _manage_preset(self) -> None:
+        menu = QMenu(self)
+        rename = menu.addAction(tr("名前変更", self.language))
+        delete = menu.addAction(tr("削除", self.language))
+        action = menu.exec(self.preset_manage_button.mapToGlobal(
+            QPoint(0, self.preset_manage_button.height())))
+        if action == rename:
+            self._rename_preset()
+        elif action == delete:
+            self._delete_preset()
+        menu.deleteLater()
 
     def _ideal_initial_height(self) -> int:
         """Fit two expanded cards and space for one extra collapsed header.
@@ -651,6 +803,11 @@ class SettingsDialog(QDialog):
         controls = [
             self.language_combo,
             self.update_button,
+            self.preset_combo,
+            self.preset_apply_button,
+            self.preset_save_button,
+            self.preset_overwrite_button,
+            self.preset_manage_button,
         ]
         for card in self.cards:
             controls.extend((card.move_up, card.move_down, card.expand_button))
@@ -777,7 +934,7 @@ class SettingsDialog(QDialog):
     def _confirm_initialize(self) -> None:
         details = (
             "フェーズ・色・サイズ・表示位置・表示モード・最前面・ループ数を初期値に戻し、"
-            "作業中45:00からタイマーを再開します。この操作は取り消せません。"
+            "作業中45:00からタイマーを再開します。登録済みプリセットは維持されます。この操作は取り消せません。"
         )
         if confirm_change(
             self, f"FocusLoop - {tr('設定初期化', self.language)}",
@@ -792,6 +949,7 @@ class SettingsDialog(QDialog):
         self.result_phases = phases
         self.set_loop_number(loop_number)
         self.set_pause_state(False)
+        self._refresh_presets()
 
     def set_loop_number(self, number: int) -> None:
         self.loop_label.setText(f"LOOP {number:02d}")
@@ -809,6 +967,9 @@ class SettingsDialog(QDialog):
         self.language = language
         self.setWindowTitle(f"FocusLoop - {tr('設定', language)}")
         self.language_label.setText(tr("言語", language))
+        selected_preset = self.preset_combo.currentData()
+        self._translate_presets()
+        self._refresh_presets(selected_preset)
         if self.update_button.isEnabled():
             self.update_button.setText(tr("更新を確認", language))
         self.loop_reset_button.setText(tr("ループ数をリセット", language))
@@ -836,6 +997,7 @@ class FocusLoopApp(QObject):
         self.qt_app = qt_app
         self.qt_app.setQuitOnLastWindowClosed(False)
         self.settings = QSettings("FocusLoop", "FocusLoop")
+        self.preset_store = PresetStore(self.settings)
         self._update_busy = False
         self.update_checked.connect(self._on_update_checked)
         self.update_progress.connect(self._on_update_progress)
@@ -1043,7 +1205,10 @@ class FocusLoopApp(QObject):
         self.last_display = None
 
         # Clear the old compatibility keys too so they cannot reappear later.
-        self.settings.clear()
+        for key in self.settings.allKeys():
+            if key != "presets_json":
+                self.settings.remove(key)
+        self.preset_store.set_active(None)
         self.settings.setValue("language", self.language)
         self.settings.setValue("phases_json", phases_to_json(phases))
         self.settings.setValue("loop_number", 1)
@@ -1123,7 +1288,8 @@ class FocusLoopApp(QObject):
             self.settings_dialog.activateWindow()
             return
 
-        dialog = SettingsDialog(None, self.timer_model, self.language)
+        dialog = SettingsDialog(None, self.timer_model, self.language, self.preset_store)
+        dialog.preset_applied.connect(self._apply_preset_settings)
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         dialog.changed.connect(self._apply_settings)
         dialog.loop_reset.connect(self._reset_loop_count)
@@ -1269,6 +1435,14 @@ class FocusLoopApp(QObject):
 
     def _settings_closed(self, result: int) -> None:
         self.settings_dialog = None
+
+    def _apply_preset_settings(self, phases) -> None:
+        self.timer_model.configure(phases, force_restart=True)
+        self.timer_model.reset_loop_count()
+        self.settings.setValue("phases_json", phases_to_json(self.timer_model.phases))
+        self._save_loop_number()
+        self.last_display = None
+        self.update()
 
     def _apply_settings(self, dialog: SettingsDialog, force_restart: bool) -> None:
         """Immediately preview and persist every valid settings change."""
