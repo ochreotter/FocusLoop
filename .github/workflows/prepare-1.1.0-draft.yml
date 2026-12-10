@@ -1,0 +1,53 @@
+name: Prepare FocusLoop 1.1.0 draft (one-shot)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/releases/1.1.0.md'
+
+permissions:
+  contents: write
+
+jobs:
+  draft:
+    if: github.repository == 'ochreotter/FocusLoop'
+    runs-on: windows-latest
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt "pyinstaller>=6.10,<7"
+      - name: Verify version
+        run: python -c "from focusloop.updates import VERSION, ASSET_NAME; assert VERSION == '1.1.0'; assert ASSET_NAME == 'FocusLoop-Windows.zip'"
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Run Windows Qt UI regression tests
+        run: python -m unittest discover -s tests/ui -v
+      - name: Generate Windows Clock icon
+        run: python -m scripts.generate_icon
+      - name: Build Windows EXE
+        run: pyinstaller --noconfirm --clean --onedir --windowed --icon .build/FocusLoop.ico --name FocusLoop main.py
+      - name: Package Windows ZIP and legal notices
+        run: python -m scripts.package_windows
+      - name: Verify and stage Qt and PySide source archives
+        run: python -m scripts.fetch_release_sources
+      - name: Create version tag and draft release with reviewed source assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $assets = @('dist/FocusLoop-Windows.zip', 'dist/qt-everywhere-src-6.12.0.tar.xz', 'dist/pyside-setup-everywhere-src-6.12.0.tar.xz', 'dist/Qt-PySide6-SHA256SUMS.txt')
+          foreach ($asset in $assets) {
+            if (!(Test-Path $asset) -or (Get-Item $asset).Length -eq 0) { throw "Missing asset: $asset" }
+          }
+          gh api --method POST "repos/$env:GITHUB_REPOSITORY/git/refs" -f ref='refs/tags/1.1.0' -f "sha=$env:GITHUB_SHA"
+          if ($LASTEXITCODE -ne 0) { throw 'Tag creation failed; do not overwrite an existing tag' }
+          gh release create 1.1.0 @assets --repo $env:GITHUB_REPOSITORY --verify-tag --title 'FocusLoop 1.1.0' --notes-file docs/releases/1.1.0.md --draft
+          if ($LASTEXITCODE -ne 0) { throw 'Draft creation failed; inspect the tag and assets before retrying' }
