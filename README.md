@@ -30,7 +30,7 @@ Python is **not** required for the packaged Windows app. Keep the entire extract
 
 ## Features
 
-- **Automatic focus/break cycles.** Defaults to **45 minutes of work** followed by **15 minutes of break**, repeated indefinitely. Add, delete, or reorder phases as needed.
+- **Automatic focus/break cycles.** Defaults to **45 minutes of work** followed by **10 minutes of break**, repeated indefinitely. Add, delete, or reorder phases as needed.
 - **Transparent, click-through overlay.** No opaque background panel; interact with apps underneath. Position the timer in any corner or the center.
 - **Animated circular progress ring.** A smooth countdown ring (up to 30 FPS), with the phase name above the time. Simple mode always displays only the time.
 - **Two display modes.** Choose the standard ring view or a minimal **Simple** mode showing only the countdown.
@@ -39,24 +39,25 @@ Python is **not** required for the packaged Windows app. Keep the entire extract
 - **One instance per user.** Running FocusLoop again while it is in the system tray opens the existing settings window instead of launching another timer.
 - **Per-phase notifications.** Enable or disable Windows notifications separately for each phase. The setting applies when that phase starts, including automatic transitions and manual skips. Existing global notification preferences are migrated automatically.
 - **English and Japanese UI.** Switch languages instantly without resetting the timer. Phase names are never automatically translated.
-- **Named presets.** Save, apply, overwrite, reorder, rename or delete complete phase configurations. A Pomodoro preset (Focus 25 min / Break 5 min) is included on first launch. Applying a preset immediately restarts at the first phase without confirmation, preserving pause state. The Manage dialog supports drag-and-drop and up/down buttons; order is saved immediately. Edits affect the current configuration only until explicitly saved; resetting settings keeps presets.
+- **Named presets.** Save, apply, overwrite, reorder, rename or delete complete phase configurations. Three presets are included on first launch: 45 / 10 default, 45 / 10 Simple, and 25 / 05 Pomodoro. Applying a preset immediately restarts at the first phase without confirmation, preserving pause state. The Manage dialog supports drag-and-drop and up/down buttons; order is saved immediately. Edits affect the current configuration only until explicitly saved; resetting settings restores the three factory presets and keeps other custom presets. All phase cards start expanded.
 - **Settings saved automatically.** Changes take effect immediately and persist across launches.
 - **In-app updates.** Check GitHub Releases, verify the downloaded Windows package, and restart into the new version, with rollback attempted on failure.
 - **Safer settings navigation.** Mouse-wheel scrolling does not accidentally change dropdown selections, duration, size or opacity values. Enter in the settings dialog cannot activate a default button; phase edits still apply immediately.
 
 ## Default phases
 
-| Setting | Work | Break |
+| Setting | Focus | Break |
 | --- | --- | --- |
-| Duration | 45 minutes | 15 minutes |
-| Main color | Amber | Mint |
-| Gradient | Rose (enabled) | Disabled |
-| Font size | 50 pt | 300 pt |
-| Opacity | 30% | 20% |
+| Duration | 45 minutes | 10 minutes |
+| Main color | Rose | Mint |
+| Gradient | Sky blue (enabled) | White (enabled) |
+| Font size | 80 pt | 265 pt |
+| Opacity | 30% | 10% |
 | Display mode | Standard | Standard |
-| Position | Bottom left | Center |
+| Position | Bottom right | Center |
 | Always on top | On | On |
 | Overlay hidden | Off | Off |
+| Notifications | Off | Off |
 
 All settings can be customized per phase.
 

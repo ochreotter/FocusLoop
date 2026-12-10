@@ -63,14 +63,14 @@ class LocalizedAppTests(unittest.TestCase):
             "Opacity",
             [label.text() for label in dialog.cards[0].findChildren(QLabel)],
         )
-        self.assertEqual(dialog.cards[0].name.text(), "作業中")
-        self.assertEqual(dialog.cards[1].name.text(), "休憩中")
+        self.assertEqual(dialog.cards[0].name.text(), "Focus")
+        self.assertEqual(dialog.cards[1].name.text(), "Break")
         self.assertTrue(all(c.expand_button.isChecked() for c in dialog.cards))
         self.assertEqual(self.controller.timer_model.phases, phases)
         self.assertLessEqual(abs(before - self.controller.timer_model.remaining_seconds()), 1)
-        self.assertEqual(self.controller.overlay.phase_config.name, "作業中")
-        self.assertIn("Amber", dialog.cards[0].summary.text())
-        self.assertIn("Bottom left", dialog.cards[0].summary.text())
+        self.assertEqual(self.controller.overlay.phase_config.name, "Focus")
+        self.assertIn("Rose", dialog.cards[0].summary.text())
+        self.assertIn("Bottom right", dialog.cards[0].summary.text())
         self.assertIn("Topmost ON", dialog.cards[0].summary.text())
         self.assertEqual(dialog.cards[0].minutes.suffix(), " min")
         self.assertEqual(dialog.cards[0].topmost.text(), "Always on top")
@@ -104,9 +104,9 @@ class LocalizedAppTests(unittest.TestCase):
 
         # Built-in display translations must not leak into the user's saved data.
         dialog.cards[0].opacity.setValue(48)
-        self.assertEqual(self.controller.timer_model.phases[0].name, "作業中")
+        self.assertEqual(self.controller.timer_model.phases[0].name, "Focus")
         self.controller.settings.sync()
-        self.assertIn('"作業中"', self.controller.settings.value("phases_json"))
+        self.assertIn('"Focus"', self.controller.settings.value("phases_json"))
 
     def test_translated_tray_and_settings_next_phase(self):
         self.controller.show_settings()
@@ -117,15 +117,15 @@ class LocalizedAppTests(unittest.TestCase):
         self.assertEqual(dialog.pause_button.text(), "Pause")
 
         dialog.skip_button.click()
-        self.assertEqual(self.controller.timer_model.current_phase.name, "休憩中")
-        self.assertEqual(self.controller.overlay.phase_config.name, "休憩中")
+        self.assertEqual(self.controller.timer_model.current_phase.name, "Break")
+        self.assertEqual(self.controller.overlay.phase_config.name, "Break")
 
         dialog.previous_button.click()
-        self.assertEqual(self.controller.timer_model.current_phase.name, "作業中")
-        self.assertEqual(self.controller.overlay.phase_config.name, "作業中")
+        self.assertEqual(self.controller.timer_model.current_phase.name, "Focus")
+        self.assertEqual(self.controller.overlay.phase_config.name, "Focus")
         self.controller.previous_action.trigger()
-        self.assertEqual(self.controller.timer_model.current_phase.name, "休憩中")
-        self.assertEqual(self.controller.overlay.phase_config.name, "休憩中")
+        self.assertEqual(self.controller.timer_model.current_phase.name, "Break")
+        self.assertEqual(self.controller.overlay.phase_config.name, "Break")
 
         self.controller.timer_model.pause()
         self.controller.update()
@@ -150,7 +150,7 @@ class LocalizedAppTests(unittest.TestCase):
 
         dialog.language_combo.setCurrentIndex(dialog.language_combo.findData("en"))
         self.assertEqual(dialog.cards[0].name.text(), "深い集中")
-        self.assertEqual(dialog.cards[1].name.text(), "休憩中")
+        self.assertEqual(dialog.cards[1].name.text(), "Break")
         self.assertEqual(self.controller.overlay.phase_config.name, "深い集中")
         self.assertLessEqual(abs(before - self.controller.timer_model.remaining_seconds()), 1)
         dialog.language_combo.setCurrentIndex(dialog.language_combo.findData("ja"))
@@ -159,7 +159,7 @@ class LocalizedAppTests(unittest.TestCase):
             [label.text() for label in dialog.cards[0].findChildren(QLabel)],
         )
         self.assertEqual(dialog.cards[0].name.text(), "深い集中")
-        self.assertEqual(dialog.cards[1].name.text(), "休憩中")
+        self.assertEqual(dialog.cards[1].name.text(), "Break")
         self.assertEqual(self.controller.settings.value("language"), "ja")
         self.assertEqual(dialog.pause_button.text(), "一時停止")
 
@@ -207,8 +207,8 @@ class LocalizedAppTests(unittest.TestCase):
         self.assertEqual(self.controller.language, "en")
         self.assertEqual(self.controller.timer_model.phases, default_phases())
         self.assertEqual(self.controller.settings.value("language"), "en")
-        self.assertEqual(dialog.cards[0].name.text(), "作業中")
-        self.assertEqual(dialog.cards[1].name.text(), "休憩中")
+        self.assertEqual(dialog.cards[0].name.text(), "Focus")
+        self.assertEqual(dialog.cards[1].name.text(), "Break")
         self.assertEqual(dialog.language_combo.currentData(), "en")
         self.assertEqual(dialog.findChild(QPushButton, "initialize_button").text(),
                          "Reset settings")
@@ -231,13 +231,14 @@ class LocalizedAppTests(unittest.TestCase):
         self.assertEqual(seen[0][2], "Reset all settings?")
         self.assertIn("first phase (45:00)", seen[0][3])
         self.assertEqual(seen[0][-1], "en")
-        self.assertIn('Delete "作業中"?', seen[1][2])
+        self.assertIn('Delete "Focus"?', seen[1][2])
         self.assertEqual(seen[1][-1], "en")
         self.assertEqual(len(dialog.cards), 2)
 
+        dialog.cards[0].notify.setChecked(True)
         self.controller.tray = Mock()
         self.controller._notify_phase_change()
-        self.assertIn('Started "作業中" (45 min).',
+        self.assertIn('Started "Focus" (45 min).',
                       self.controller.tray.showMessage.call_args.args[1])
 
 

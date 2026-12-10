@@ -24,14 +24,14 @@ class TimerTests(unittest.TestCase):
             phases,
             (
                 PhaseConfig(
-                    "作業中", 45, color="amber", opacity=30, font_size=50,
-                    gradient=True, gradient_end="rose", simple=False,
-                    position="bottom_left", topmost=True, hidden=False,
+                    "Focus", 45, color="rose", opacity=30, font_size=80,
+                    gradient=True, gradient_end="sky", simple=False,
+                    position="bottom_right", topmost=True, hidden=False, notify=False,
                 ),
                 PhaseConfig(
-                    "休憩中", 15, color="mint", opacity=20, font_size=300,
-                    gradient=False, gradient_end="white", simple=False,
-                    position="center", topmost=True, hidden=False,
+                    "Break", 10, color="mint", opacity=10, font_size=265,
+                    gradient=True, gradient_end="white", simple=False,
+                    position="center", topmost=True, hidden=False, notify=False,
                 ),
             ),
         )
@@ -56,14 +56,14 @@ class TimerTests(unittest.TestCase):
 
     def test_defaults_and_transition(self):
         timer = FocusTimer(now=10.0)
-        self.assertEqual([phase.minutes for phase in timer.phases], [45, 15])
+        self.assertEqual([phase.minutes for phase in timer.phases], [45, 10])
         self.assertEqual(timer.remaining_seconds(now=10.0), 2700)
         self.assertFalse(timer.tick(now=2709.99))
         self.assertTrue(timer.tick(now=2710.0))
-        self.assertEqual(timer.current_phase.name, "休憩中")
-        self.assertEqual(timer.remaining_seconds(now=2710.0), 900)
-        self.assertTrue(timer.tick(now=3610.0))
-        self.assertEqual(timer.current_phase.name, "作業中")
+        self.assertEqual(timer.current_phase.name, "Break")
+        self.assertEqual(timer.remaining_seconds(now=2710.0), 600)
+        self.assertTrue(timer.tick(now=3310.0))
+        self.assertEqual(timer.current_phase.name, "Focus")
 
     def test_fractional_remaining_ratio_is_monotonic_and_pause_safe(self):
         timer = FocusTimer((PhaseConfig("作業", 1), PhaseConfig("休憩", 2)), now=0.0)
@@ -89,10 +89,10 @@ class TimerTests(unittest.TestCase):
         timer = FocusTimer(now=100.0)
         self.assertEqual(timer.remaining_seconds(now=99.9999), 2700)
         timer.skip(now=500.0)
-        self.assertEqual(timer.current_phase.name, "休憩中")
-        self.assertEqual(timer.remaining_seconds(now=499.9999), 900)
+        self.assertEqual(timer.current_phase.name, "Break")
+        self.assertEqual(timer.remaining_seconds(now=499.9999), 600)
         timer.pause(now=499.9999)
-        self.assertEqual(timer.remaining_seconds(now=2000.0), 900)
+        self.assertEqual(timer.remaining_seconds(now=2000.0), 600)
 
     def test_pause_resume_preserves_remaining(self):
         timer = FocusTimer(now=0.0)
@@ -105,16 +105,16 @@ class TimerTests(unittest.TestCase):
 
     def test_late_update_catches_up_without_drift(self):
         timer = FocusTimer(now=0.0)
-        self.assertTrue(timer.tick(now=3605))
-        self.assertEqual(timer.current_phase.name, "作業中")
-        self.assertEqual(timer.remaining_seconds(now=3605), 2695)
+        self.assertTrue(timer.tick(now=3305))
+        self.assertEqual(timer.current_phase.name, "Focus")
+        self.assertEqual(timer.remaining_seconds(now=3305), 2695)
 
     def test_large_time_jump_skips_whole_cycles(self):
         timer = FocusTimer(now=0.0)
-        current = 3600 * 100000 + 2701
+        current = 3300 * 100000 + 2701
         self.assertTrue(timer.tick(now=current))
-        self.assertEqual(timer.current_phase.name, "休憩中")
-        self.assertEqual(timer.remaining_seconds(now=current), 899)
+        self.assertEqual(timer.current_phase.name, "Break")
+        self.assertEqual(timer.remaining_seconds(now=current), 599)
 
     def test_three_phases_loop_in_order(self):
         phases = (
@@ -145,7 +145,7 @@ class TimerTests(unittest.TestCase):
         timer = FocusTimer(now=0.0)
         replacement = (
             PhaseConfig("作業", 45, "violet", 35),
-            PhaseConfig("休憩", 15, "amber", 70),
+            PhaseConfig("休憩", 10, "amber", 70),
         )
         timer.configure(replacement, now=200.0)
         self.assertEqual(timer.current_phase.color, "violet")
@@ -158,7 +158,7 @@ class TimerTests(unittest.TestCase):
         timer = FocusTimer(now=0)
         renamed = (
             PhaseConfig("集中中", 45, "white", 90),
-            PhaseConfig("リラックス", 15, "mint", 80),
+            PhaseConfig("リラックス", 10, "mint", 80),
         )
         timer.configure(renamed, now=25)
         self.assertEqual(timer.phase_index, 0)
@@ -190,8 +190,8 @@ class TimerTests(unittest.TestCase):
         timer.pause(now=100)
         timer.skip(now=200)
         self.assertTrue(timer.paused)
-        self.assertEqual(timer.current_phase.name, "休憩中")
-        self.assertEqual(timer.remaining_seconds(now=300), 900)
+        self.assertEqual(timer.current_phase.name, "Break")
+        self.assertEqual(timer.remaining_seconds(now=300), 600)
 
     def test_single_phase_repeats(self):
         timer = FocusTimer((PhaseConfig("集中", 1),), now=0)
@@ -203,18 +203,18 @@ class TimerTests(unittest.TestCase):
         timer = FocusTimer(now=0)
         phases = (
             PhaseConfig("作業", 45, "white", 100, 8),
-            PhaseConfig("休憩", 15, "mint", 80, 200),
+            PhaseConfig("休憩", 10, "mint", 80, 200),
         )
         timer.configure(phases, now=60)
         self.assertEqual(timer.current_phase.font_size, 8)
         self.assertEqual(timer.remaining_seconds(now=60), 2640)
         timer.skip(now=80)
         self.assertEqual(timer.current_phase.font_size, 200)
-        self.assertEqual(timer.remaining_seconds(now=80), 900)
+        self.assertEqual(timer.remaining_seconds(now=80), 600)
 
     def test_hidden_flag_defaults_to_visible_and_round_trips(self):
         visible = PhaseConfig("作業", 45)
-        hidden = PhaseConfig("休憩", 15, hidden=True)
+        hidden = PhaseConfig("休憩", 10, hidden=True)
         self.assertFalse(visible.hidden)
         self.assertTrue(hidden.hidden)
         saved = phases_to_json((visible, hidden))
@@ -240,16 +240,16 @@ class TimerTests(unittest.TestCase):
         timer = FocusTimer(now=0.0)
         phases = (
             PhaseConfig("作業", 45, hidden=True),
-            PhaseConfig("休憩", 15, hidden=False),
+            PhaseConfig("休憩", 10, hidden=False),
         )
         timer.configure(phases, now=125.0)
         self.assertEqual(timer.remaining_seconds(now=125.0), 2575)
         self.assertTrue(timer.current_phase.hidden)
         timer.skip(now=130.0)
         self.assertFalse(timer.current_phase.hidden)
-        self.assertEqual(timer.remaining_seconds(now=130.0), 900)
+        self.assertEqual(timer.remaining_seconds(now=130.0), 600)
         timer.pause(now=140.0)
-        self.assertEqual(timer.remaining_seconds(now=999.0), 890)
+        self.assertEqual(timer.remaining_seconds(now=999.0), 590)
 
     def test_old_json_phases_migrate_legacy_font_size(self):
         old = [
@@ -285,16 +285,16 @@ class TimerTests(unittest.TestCase):
     def test_phase_wrap_and_large_sleep(self):
         timer = FocusTimer(now=0.0)
         timer.tick(now=2700)
-        self.assertEqual(timer.current_phase.name, "休憩中")
-        timer.tick(now=3600)
-        self.assertEqual(timer.current_phase.name, "作業中")
-        timer.tick(now=3600 * 5 + 2701)
-        self.assertEqual(timer.current_phase.name, "休憩中")
-        self.assertEqual(timer.remaining_seconds(now=3600 * 5 + 2701), 899)
-        timer.skip(now=3600 * 5 + 2702)
-        self.assertEqual(timer.current_phase.name, "作業中")
-        timer.previous(now=3600 * 5 + 2703)
-        self.assertEqual(timer.current_phase.name, "休憩中")
+        self.assertEqual(timer.current_phase.name, "Break")
+        timer.tick(now=3300)
+        self.assertEqual(timer.current_phase.name, "Focus")
+        timer.tick(now=3300 * 5 + 2701)
+        self.assertEqual(timer.current_phase.name, "Break")
+        self.assertEqual(timer.remaining_seconds(now=3300 * 5 + 2701), 599)
+        timer.skip(now=3300 * 5 + 2702)
+        self.assertEqual(timer.current_phase.name, "Focus")
+        timer.previous(now=3300 * 5 + 2703)
+        self.assertEqual(timer.current_phase.name, "Break")
 
     def test_previous_while_paused_and_single_phase(self):
         timer = FocusTimer(now=0.0)
@@ -303,9 +303,9 @@ class TimerTests(unittest.TestCase):
         timer.previous(now=100.0)
         self.assertEqual(timer.phase_index, 1)
         self.assertTrue(timer.paused)
-        self.assertEqual(timer.remaining_seconds(now=10000.0), 900)
+        self.assertEqual(timer.remaining_seconds(now=10000.0), 600)
         timer.resume(now=200.0)
-        self.assertEqual(timer.remaining_seconds(now=220.0), 880)
+        self.assertEqual(timer.remaining_seconds(now=220.0), 580)
 
         one = FocusTimer((PhaseConfig("Solo", 2),), now=0.0)
         one.previous(now=40.0)
@@ -399,7 +399,7 @@ class TimerTests(unittest.TestCase):
 
     def test_per_phase_notifications_roundtrip_migration_and_validation(self):
         phases = default_phases()
-        self.assertEqual([phase.notify for phase in phases], [True, True])
+        self.assertEqual([phase.notify for phase in phases], [False, False])
         custom = (replace(phases[0], notify=False), phases[1])
         self.assertEqual(phases_from_json(phases_to_json(custom)), custom)
         self.assertFalse(json.loads(phases_to_json(custom))[0]["notify"])
@@ -431,11 +431,11 @@ class TimerTests(unittest.TestCase):
         timer.skip(now=100)
         self.assertEqual(timer.phase_index, 1)
         phases = list(timer.phases)
-        phases[1] = replace(phases[1], notify=False)
+        phases[1] = replace(phases[1], notify=True)
         timer.configure(phases, now=120)
         self.assertEqual(timer.phase_index, 1)
-        self.assertFalse(timer.current_phase.notify)
-        self.assertEqual(timer.remaining_seconds(now=120), 880)
+        self.assertTrue(timer.current_phase.notify)
+        self.assertEqual(timer.remaining_seconds(now=120), 580)
 
 
 if __name__ == "__main__":

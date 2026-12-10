@@ -20,14 +20,24 @@ def checked_name(name):
     return name.strip()
 
 
+DEFAULT_ID = "b54e631f-8abc-40ec-b625-7bf6b35b5c46"
+SIMPLE_ID = "32b7cf7a-28e1-4b3d-b0ac-7d8a156984ad"
 POMODORO_ID = "4a62264b-035a-40eb-aee7-90f027d536b7"
 
 
 def default_presets():
-    focus, rest = default_phases(25, 5)
-    return [Preset(POMODORO_ID, "ポモドーロ",
-                   (replace(focus, name="Focus"),
-                    replace(rest, name="Break")))]
+    focus, rest = default_phases()
+    simple_focus = replace(focus, color="black", gradient=False,
+                           gradient_end="black", font_size=265, opacity=10,
+                           simple=True, position="center")
+    simple_rest = replace(rest, gradient=False, gradient_end="mint", simple=True)
+    pomodoro_focus = replace(focus, minutes=25, color="amber", gradient_end="violet")
+    pomodoro_rest = replace(rest, minutes=5)
+    return [
+        Preset(DEFAULT_ID, "45 / 10 default", (focus, rest)),
+        Preset(SIMPLE_ID, "45 / 10 Simple", (simple_focus, simple_rest)),
+        Preset(POMODORO_ID, "25 / 05 Pomodoro", (pomodoro_focus, pomodoro_rest)),
+    ]
 
 
 def decode_presets(raw):
@@ -68,6 +78,7 @@ class PresetStore:
         self.active_id = None
         if raw is None:
             self.items = default_presets()
+            self.active_id = DEFAULT_ID
             self._save()
         else:
             try:
@@ -135,6 +146,39 @@ class PresetStore:
         self.items.remove(item)
         if self.active_id == key:
             self.active_id = None
+        self._save()
+
+    def restore_defaults(self):
+        """Restore the three factory presets, retaining other custom snapshots."""
+        if self.error:
+            # Never overwrite unreadable or future-version settings.
+            return
+        factory = default_presets()
+        factory_ids = {p.id for p in factory}
+        names = {p.name.casefold() for p in factory}
+        custom = []
+        for item in self.items:
+            if item.id in factory_ids:
+                continue
+            if item.name.casefold() in names:
+                if any(item.name.casefold() == p.name.casefold() and item.phases == p.phases
+                       for p in factory):
+                    continue
+                # Preserve a distinct user-created snapshot if its name conflicts.
+                stem = item.name[:45]
+                candidate = f"{stem} (custom)"
+                suffix = 2
+                while candidate.casefold() in names or any(
+                    p.id != item.id and p.name.casefold() == candidate.casefold()
+                    for p in self.items
+                ):
+                    candidate = f"{stem} (custom {suffix})"
+                    suffix += 1
+                item = replace(item, name=candidate)
+            names.add(item.name.casefold())
+            custom.append(item)
+        self.items = factory + custom
+        self.active_id = DEFAULT_ID
         self._save()
 
     def reorder(self, ids):

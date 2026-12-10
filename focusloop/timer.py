@@ -75,20 +75,20 @@ class PhaseConfig:
 
 def default_phases(
     work_minutes: int = 45,
-    break_minutes: int = 15,
+    break_minutes: int = 10,
     font_size: int | None = None,
 ) -> tuple[PhaseConfig, ...]:
     """Build the screenshot defaults, while honoring an explicit legacy font size."""
     return (
         PhaseConfig(
-            "作業中", work_minutes, color="amber", opacity=30,
-            font_size=50 if font_size is None else font_size,
-            gradient_end="rose", position="bottom_left",
+            "Focus", work_minutes, color="rose", opacity=30,
+            font_size=80 if font_size is None else font_size,
+            gradient_end="sky", position="bottom_right", notify=False,
         ),
         PhaseConfig(
-            "休憩中", break_minutes, color="mint", opacity=20,
-            font_size=300 if font_size is None else font_size,
-            gradient=False, gradient_end="white", position="center",
+            "Break", break_minutes, color="mint", opacity=10,
+            font_size=265 if font_size is None else font_size,
+            gradient=True, gradient_end="white", position="center", notify=False,
         ),
     )
 
@@ -102,16 +102,16 @@ def phases_from_json(
     value: object,
     *,
     legacy_work: int = 45,
-    legacy_break: int = 15,
+    legacy_break: int = 10,
     legacy_font_size: int | None = None,
     legacy_position: str | None = None,
     legacy_simple: bool = False,
-    legacy_notify: bool = True,
+    legacy_notify: bool | None = None,
 ) -> tuple[PhaseConfig, ...]:
     """Migrate legacy global display and notification preferences per phase."""
     fallback = tuple(
         replace(p, simple=legacy_simple, position=p.position if legacy_position is None else legacy_position,
-                notify=legacy_notify)
+                notify=p.notify if legacy_notify is None else legacy_notify)
         for p in default_phases(legacy_work, legacy_break, legacy_font_size)
     )
     if not isinstance(value, str) or not value:
@@ -134,7 +134,7 @@ def phases_from_json(
                     position=row.get("position", "bottom_left" if legacy_position is None else legacy_position),
                     topmost=row.get("topmost", True),
                     hidden=row.get("hidden", False),
-                    notify=row.get("notify", legacy_notify),
+                    notify=row.get("notify", True if legacy_notify is None else legacy_notify),
                 )
                 for row in rows
             ]

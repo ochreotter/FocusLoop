@@ -49,7 +49,7 @@ class NotificationPreferenceTests(unittest.TestCase):
         self.assertFalse(hasattr(dialog, "notifications_checkbox"))
         self.assertEqual(len(dialog.cards), 2)
         for card in dialog.cards:
-            self.assertTrue(card.notify.isChecked())
+            self.assertFalse(card.notify.isChecked())
             self.assertEqual(card.notify.text(), "通知する")
             self.assertEqual(card.notify.objectName(), "phase_notifications_checkbox")
             self.assertEqual(card.notify.focusPolicy(), Qt.FocusPolicy.ClickFocus)
@@ -60,6 +60,7 @@ class NotificationPreferenceTests(unittest.TestCase):
         self.controller.tray = Mock()
         remaining = self.controller.timer_model.remaining_seconds()
         dialog.cards[0].notify.setChecked(False)
+        dialog.cards[1].notify.setChecked(True)
         self.assertEqual([p.notify for p in self.controller.timer_model.phases], [False, True])
         self.assertEqual(self.controller.timer_model.phase_index, 0)
         self.assertLessEqual(abs(self.controller.timer_model.remaining_seconds() - remaining), 1)
@@ -67,13 +68,13 @@ class NotificationPreferenceTests(unittest.TestCase):
 
         # Work -> Break: enabled phase sends a notification.
         self.controller.skip()
-        self.assertEqual(self.controller.timer_model.current_phase.name, "休憩中")
+        self.assertEqual(self.controller.timer_model.current_phase.name, "Break")
         self.controller.tray.showMessage.assert_called_once()
         self.controller.tray.showMessage.reset_mock()
 
         # Break -> Work: this phase's notification is disabled.
         self.controller.skip()
-        self.assertEqual(self.controller.timer_model.current_phase.name, "作業中")
+        self.assertEqual(self.controller.timer_model.current_phase.name, "Focus")
         self.controller.tray.showMessage.assert_not_called()
 
         # Automatic advance checks the phase that is entered.
@@ -171,19 +172,19 @@ class NotificationPreferenceTests(unittest.TestCase):
         self.assertEqual([phase.notify for phase in self.controller.timer_model.phases], [True, False])
         self.assertFalse(self.controller.settings.contains("notifications_enabled"))
 
-    def test_reset_restores_notifications_on_for_every_phase(self):
+    def test_reset_restores_notifications_off_for_every_phase(self):
         self.controller.show_settings()
         dialog = self.controller.settings_dialog
-        dialog.cards[0].notify.setChecked(False)
-        dialog.cards[1].notify.setChecked(False)
+        dialog.cards[0].notify.setChecked(True)
+        dialog.cards[1].notify.setChecked(True)
         self.controller._initialize_defaults()
-        self.assertTrue(all(phase.notify for phase in self.controller.timer_model.phases))
-        self.assertTrue(all(card.notify.isChecked() for card in dialog.cards))
+        self.assertTrue(all(not phase.notify for phase in self.controller.timer_model.phases))
+        self.assertTrue(all(not card.notify.isChecked() for card in dialog.cards))
         self.assertEqual(self.controller.timer_model.phases, default_phases())
         self.assertFalse(self.controller.settings.contains("notifications_enabled"))
         restarted = FocusLoopApp(self.qt_app)
         try:
-            self.assertTrue(all(p.notify for p in restarted.timer_model.phases))
+            self.assertTrue(all(not p.notify for p in restarted.timer_model.phases))
         finally:
             restarted.close()
 
