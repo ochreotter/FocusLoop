@@ -3,10 +3,10 @@
 LANGUAGES = ("ja", "en")
 
 ENGLISH = {
-    "ループ数": "Loop count",
-    "ループ数を表示する": "Show loop count",
-    "現在のループ数": "Current loop count",
-    "標準表示でループ数を表示します。Simpleでは表示しません。": "Show the loop count in standard mode. Hidden in Simple mode.",
+    "プリセット管理": "Manage presets",
+    "上へ": "Move up",
+    "下へ": "Move down",
+    "並び順は即時保存されます。ドラッグまたは上下ボタンで変更できます。": "Order is saved immediately. Drag items or use the up/down buttons.",
     "プリセット": "Presets",
     "プリセットを選択": "Select preset",
     "プリセットを読み込めません。": "Presets could not be loaded.",
@@ -16,13 +16,11 @@ ENGLISH = {
     "管理": "Manage",
     "プリセット名": "Preset name",
     "プリセット名またはフェーズの設定が無効です。名前の重複も確認してください。": "Invalid preset name or phase settings. Check for duplicate names.",
-    "選択したプリセットを適用しますか？": "Apply selected preset?",
-    "現在のフェーズ設定を置き換え、先頭のフェーズ・ループ数01に戻ります。": "Replace current phase settings and restart at the first phase and loop count 01.",
     "選択したプリセットを上書きしますか？": "Overwrite selected preset?",
     "選択したプリセットを削除しますか？": "Delete selected preset?",
     "現在のフェーズ設定は維持されます。": "Current phase settings will be kept.",
     "名前変更": "Rename",
-    "フェーズ・色・サイズ・表示位置・表示モード・最前面・ループ数を初期値に戻し、作業中45:00からタイマーを再開します。登録済みプリセットは維持されます。この操作は取り消せません。": "Restore default phases and restart the timer at the first phase (45:00). Saved presets will be kept. This action cannot be undone.",
+    "フェーズ・色・サイズ・表示位置・表示モード・最前面を初期値に戻し、作業中45:00からタイマーを再開します。登録済みプリセットは維持されます。この操作は取り消せません。": "Restore default phases and restart the timer at the first phase (45:00). Saved presets will be kept. This action cannot be undone.",
     "言語": "Language",
     "通知する": "Notify on start",
     "通知": "Notifications",
@@ -39,7 +37,6 @@ ENGLISH = {
     "前のフェーズへ": "Previous phase",
     "次のフェーズへ": "Next phase",
     "現在のフェーズをリセット": "Reset current phase",
-    "ループ数をリセット": "Reset loop count",
     "設定初期化": "Reset settings",
     "終了": "Quit",
     "閉じる": "Close",
@@ -79,9 +76,9 @@ ENGLISH = {
     "この操作は取り消せません。": "This action cannot be undone.",
     "削除する": "Delete",
     "すべての設定を初期化しますか？": "Reset all settings?",
-    "フェーズ・色・サイズ・表示位置・表示モード・最前面・ループ数を初期値に戻し、作業中45:00からタイマーを再開します。この操作は取り消せません。":
+    "フェーズ・色・サイズ・表示位置・表示モード・最前面を初期値に戻し、作業中45:00からタイマーを再開します。この操作は取り消せません。":
         "Restore the default phases, colors, sizes, positions, display modes, "
-        "topmost settings and loop count. The timer restarts at the first phase (45:00). "
+        "topmost settings. The timer restarts at the first phase (45:00). "
         "This action cannot be undone.",
     "設定初期化する": "Reset settings",
     "ホワイト": "White",

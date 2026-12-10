@@ -66,7 +66,6 @@ class Overlay(QWidget):
         self.position_name = phase.position
         self.display_style = "simple" if phase.simple else "modern"
         self.remaining_ratio = 1.0
-        self.loop_number = 1
         self._render_font_size = phase.font_size
         self._resize_and_reposition()
 
@@ -123,7 +122,7 @@ class Overlay(QWidget):
 
     def set_clock(
         self, text: str, phase: PhaseConfig,
-        remaining_ratio: float = 1.0, loop_number: int = 1,
+        remaining_ratio: float = 1.0,
     ) -> None:
         remaining_ratio = max(0.0, min(1.0, remaining_ratio))
         style = "simple" if phase.simple else "modern"
@@ -132,8 +131,8 @@ class Overlay(QWidget):
         repositioned = phase.position != self.position_name
         topmost_changed = phase.topmost != self.phase_config.topmost
         changed = (
-            (text, phase, loop_number)
-            != (self.clock_text, self.phase_config, self.loop_number)
+            (text, phase)
+            != (self.clock_text, self.phase_config)
             or (
                 style == "modern"
                 and remaining_arc_angles(remaining_ratio)
@@ -156,7 +155,6 @@ class Overlay(QWidget):
         self.clock_text = text
         self.phase_config = phase
         self.remaining_ratio = remaining_ratio
-        self.loop_number = loop_number
         self.position_name = phase.position
         self.display_style = style
         if topmost_changed:
@@ -227,16 +225,6 @@ class Overlay(QWidget):
             progress_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
             painter.setPen(progress_pen)
             painter.drawArc(arc, *remaining_arc_angles(self.remaining_ratio))
-
-        if self.phase_config.show_loop:
-            loop_font = QFont("Segoe UI")
-            loop_font.setPixelSize(max(9, round(side * 0.055)))
-            loop_font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, max(1.0, side * 0.004))
-            painter.setFont(loop_font)
-            loop_rect = QRectF(x + side * 0.18, y + side * 0.66, side * 0.64, side * 0.11)
-            draw_shadowed_text(
-                painter, loop_rect, f"{self.loop_number:02d}", QColor("#E1E6F0"),
-            )
 
         time_font = QFont("Consolas", self._render_font_size)
         time_font.setBold(True)

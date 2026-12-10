@@ -26,8 +26,8 @@ POMODORO_ID = "4a62264b-035a-40eb-aee7-90f027d536b7"
 def default_presets():
     focus, rest = default_phases(25, 5)
     return [Preset(POMODORO_ID, "ポモドーロ",
-                   (replace(focus, name="Focus", show_loop=True),
-                    replace(rest, name="Break", show_loop=True)))]
+                   (replace(focus, name="Focus"),
+                    replace(rest, name="Break")))]
 
 
 def decode_presets(raw):
@@ -42,12 +42,11 @@ def decode_presets(raw):
             raise ValueError("preset row")
         key = str(UUID(row["id"]))
         name = checked_name(row["name"])
-        # Old built-in Pomodoro snapshots gain the new display option. All
-        # other legacy presets default to hidden; explicit values win.
+        # Old 1.2.0 snapshots may include the removed display flag.
         if any(not isinstance(phase, dict) for phase in row["phases"]):
             raise ValueError("invalid phase row")
         phases = validate_phases(tuple(
-            PhaseConfig(**{"show_loop": key == POMODORO_ID, **phase})
+            PhaseConfig(**{k: v for k, v in phase.items() if k != "show_loop"})
             for phase in row["phases"]
         ))
         if any(p.id == key or p.name.casefold() == name.casefold() for p in result):
@@ -137,6 +136,15 @@ class PresetStore:
         if self.active_id == key:
             self.active_id = None
         self._save()
+
+    def reorder(self, ids):
+        """Persist a permutation without changing active preset or phase data."""
+        if self.error or len(ids) != len(self.items) or set(ids) != {p.id for p in self.items}:
+            raise ValueError("invalid preset order")
+        if list(ids) != [p.id for p in self.items]:
+            by_id = {p.id: p for p in self.items}
+            self.items = [by_id[key] for key in ids]
+            self._save()
 
     def set_active(self, key):
         if self.error:

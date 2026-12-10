@@ -45,7 +45,6 @@ class PhaseConfig:
     topmost: bool = True
     hidden: bool = False
     notify: bool = True
-    show_loop: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not 1 <= len(self.name.strip()) <= 40:
@@ -72,8 +71,6 @@ class PhaseConfig:
             raise ValueError("hidden must be a boolean")
         if type(self.notify) is not bool:
             raise ValueError("notify must be a boolean")
-        if type(self.show_loop) is not bool:
-            raise ValueError("show_loop must be a boolean")
 
 
 def default_phases(
@@ -138,7 +135,6 @@ def phases_from_json(
                     topmost=row.get("topmost", True),
                     hidden=row.get("hidden", False),
                     notify=row.get("notify", legacy_notify),
-                    show_loop=row.get("show_loop", False),
                 )
                 for row in rows
             ]
@@ -162,11 +158,7 @@ class FocusTimer:
         phases: Sequence[PhaseConfig] | None = None,
         *,
         now: float | None = None,
-        initial_loop: int = 1,
     ) -> None:
-        if type(initial_loop) is not int or initial_loop < 1:
-            raise ValueError("initial_loop must be a positive integer")
-        self.loop_number = initial_loop
         self.phases = validate_phases(phases if phases is not None else default_phases())
         self.phase_index = 0
         self.paused = False
@@ -194,12 +186,9 @@ class FocusTimer:
         complete_cycles = math.floor((current - self._deadline) / cycle_seconds)
         if complete_cycles > 0:
             self._deadline += complete_cycles * cycle_seconds
-            self.loop_number += complete_cycles
 
         while current >= self._deadline:
             self.phase_index = (self.phase_index + 1) % len(self.phases)
-            if self.phase_index == 0:
-                self.loop_number += 1
             self._deadline += self.current_phase.minutes * 60
         return True
 
@@ -243,20 +232,12 @@ class FocusTimer:
 
     def skip(self, *, now: float | None = None) -> None:
         self.phase_index = (self.phase_index + 1) % len(self.phases)
-        if self.phase_index == 0:
-            self.loop_number += 1
         self.restart(now=now)
 
     def previous(self, *, now: float | None = None) -> None:
         """Go back one phase, wrapping to the last phase of the prior loop."""
-        if self.phase_index == 0:
-            self.loop_number = max(1, self.loop_number - 1)
         self.phase_index = (self.phase_index - 1) % len(self.phases)
         self.restart(now=now)
-
-    def reset_loop_count(self) -> None:
-        """Reset the loop counter without changing the active phase or deadline."""
-        self.loop_number = 1
 
     def restart(self, *, now: float | None = None) -> None:
         self._remaining = float(self.current_phase.minutes * 60)
