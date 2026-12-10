@@ -42,7 +42,7 @@ Python is **not** required for the packaged Windows app. Keep the entire extract
 - **Named presets.** Save, apply, overwrite, rename or delete complete phase configurations. A Pomodoro preset (Focus 25 min / Break 5 min) is included on first launch. Applying a preset restarts at the first phase and LOOP 01, preserving pause state. Edits affect the current configuration only until explicitly saved; resetting settings keeps presets.
 - **Settings saved automatically.** Changes take effect immediately and persist across launches.
 - **In-app updates.** Check GitHub Releases, verify the downloaded Windows package, and restart into the new version, with rollback attempted on failure.
-- **Safer settings navigation.** Mouse-wheel scrolling does not accidentally change dropdown selections or duration values.
+- **Safer settings navigation.** Mouse-wheel scrolling does not accidentally change dropdown selections, duration, size or opacity values. Enter in the settings dialog cannot activate a default button; phase edits still apply immediately.
 
 ## Default phases
 

@@ -162,6 +162,8 @@ class CardSettingsTests(unittest.TestCase):
             first.gradient_end,
             first.position,
             first.minutes,
+            first.size,
+            first.opacity,
         )
         for widget in controls:
             with self.subTest(widget=widget.objectName() or type(widget).__name__):
@@ -198,6 +200,46 @@ class CardSettingsTests(unittest.TestCase):
         self.assertEqual(first.minutes.value(), 50)
         self.assertTrue(self.events)
         self.assertTrue(all(restart is False for restart in self.events))
+
+    def test_enter_does_not_activate_settings_buttons(self):
+        dialog = self.dialog
+        first = dialog.cards[0]
+        clicks = []
+        for button in dialog.findChildren(QPushButton):
+            button.clicked.connect(lambda _checked=False: clicks.append(True))
+            self.assertFalse(button.autoDefault())
+            self.assertFalse(button.isDefault())
+        for key in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+            first.minutes.setFocus()
+            first.minutes.setValue(36)
+            QTest.keyClick(first.minutes, key)
+            first.name.setFocus()
+            QTest.keyClick(first.name, key)
+            dialog.update_button.setFocus()
+            QTest.keyClick(dialog.update_button, key)
+        self.assertEqual(clicks, [])
+        self.assertEqual(first.minutes.value(), 36)
+        QTest.keyClick(dialog.update_button, Qt.Key.Key_Space)
+        self.assertEqual(clicks, [True])
+
+    def test_slider_wheel_without_focus_and_intentional_keyboard_edit(self):
+        first = self.dialog.cards[0]
+        self.dialog.language_combo.setFocus()
+        for widget in (first.size, first.opacity):
+            original = widget.value()
+            for delta in (-120, 120):
+                event = QWheelEvent(
+                    QPointF(widget.rect().center()),
+                    QPointF(widget.mapToGlobal(widget.rect().center())),
+                    QPoint(), QPoint(0, delta), Qt.MouseButton.NoButton,
+                    Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.ScrollUpdate, False,
+                )
+                QApplication.sendEvent(widget, event)
+                self.assertEqual(widget.value(), original)
+            widget.setFocus()
+            QTest.keyClick(widget, Qt.Key.Key_Right)
+            self.assertEqual(widget.value(), original + 1)
+            self.dialog.language_combo.setFocus()
 
     def test_position_dropdown_order_preserves_saved_identifiers_and_language(self):
         expected_values = (
@@ -248,7 +290,7 @@ class CardSettingsTests(unittest.TestCase):
 
     def test_update_controls_show_version_without_changing_timer(self):
         version = self.dialog.version_label.text()
-        self.assertEqual(version, "1.1.0")
+        self.assertEqual(version, "1.1.1")
         self.assertEqual(self.dialog.update_button.text(), "更新を確認")
         self.assertTrue(self.dialog.update_button.isEnabled())
         phases = [card.snapshot() for card in self.dialog.cards]
@@ -686,7 +728,7 @@ class AppRegressionTests(unittest.TestCase):
     def test_japanese_update_dialogs_use_polite_messages(self):
         self.controller.show_settings()
         self.assertEqual(self.controller.language, "ja")
-        release = Mock(version="1.1.1")
+        release = Mock(version="1.2.0")
 
         with patch.object(QMessageBox, "warning") as warning:
             self.controller._on_update_checked(None, "network error")
@@ -701,7 +743,7 @@ class AppRegressionTests(unittest.TestCase):
         ):
             self.controller._on_update_checked(release, None)
             message = info.call_args.args[2]
-            self.assertIn("新しいバージョン 1.1.1 を利用できます。", message)
+            self.assertIn("新しいバージョン 1.2.0 を利用できます。", message)
             self.assertIn("Windows配布版のみ対応しています。", message)
 
         with (
@@ -711,7 +753,7 @@ class AppRegressionTests(unittest.TestCase):
         ):
             self.controller._on_update_checked(release, None)
             message = question.call_args.args[2]
-            self.assertIn("1.1.1 に更新しますか？", message)
+            self.assertIn("1.2.0 に更新しますか？", message)
             self.assertIn("自動的に再起動します。", message)
 
         with patch.object(QMessageBox, "warning") as warning:
