@@ -21,23 +21,23 @@ class IssueContractTests(unittest.TestCase):
     def test_05_default_cycle_and_monotonic_deadlines(self):
         timer = FocusTimer(now=0.0)
         self.assertEqual([(p.name, p.minutes) for p in timer.phases],
-                         [("作業中", 45), ("休憩中", 15)])
+                         [("Focus", 45), ("Break", 10)])
         self.assertEqual(timer.remaining_seconds(now=120.0), 2580)
         self.assertTrue(timer.tick(now=2700.0))
-        self.assertEqual(timer.current_phase.name, "休憩中")
-        self.assertEqual(timer.remaining_seconds(now=2700.0), 900)
-        self.assertTrue(timer.tick(now=3600.0))
-        self.assertEqual(timer.current_phase.name, "作業中")
+        self.assertEqual(timer.current_phase.name, "Break")
+        self.assertEqual(timer.remaining_seconds(now=2700.0), 600)
+        self.assertTrue(timer.tick(now=3300.0))
+        self.assertEqual(timer.current_phase.name, "Focus")
 
-        timer.pause(now=3700.0)
+        timer.pause(now=3400.0)
         frozen = timer.remaining_seconds(now=9000.0)
         self.assertEqual(frozen, 2600)
         timer.resume(now=9000.0)
         self.assertEqual(timer.remaining_seconds(now=9000.0), frozen)
         timer.skip(now=9001.0)
-        self.assertEqual(timer.current_phase.name, "休憩中")
+        self.assertEqual(timer.current_phase.name, "Break")
         timer.restart(now=9002.0)
-        self.assertEqual(timer.remaining_seconds(now=9002.0), 900)
+        self.assertEqual(timer.remaining_seconds(now=9002.0), 600)
 
     def test_07_10_15_21_appearance_only_and_reorder_contract(self):
         phases = default_phases()
@@ -54,8 +54,8 @@ class IssueContractTests(unittest.TestCase):
 
         # A drag/reorder restarts even when the durations are the same.
         timer.configure(tuple(reversed(timer.phases)), now=100.0, force_restart=True)
-        self.assertEqual(timer.current_phase.name, "休憩中")
-        self.assertEqual(timer.remaining_seconds(now=100.0), 900)
+        self.assertEqual(timer.current_phase.name, "Break")
+        self.assertEqual(timer.remaining_seconds(now=100.0), 600)
         self.assertEqual(timer.phases[1].font_size, 300)
 
         with self.assertRaises(ValueError):
@@ -124,11 +124,11 @@ class IssueContractTests(unittest.TestCase):
 
     def test_18_late_sleep_and_skip_preserve_cycle(self):
         timer = FocusTimer(now=0.0)
-        self.assertTrue(timer.tick(now=37 * 3600 + 2700))
-        self.assertEqual(timer.current_phase.name, "休憩中")
-        self.assertEqual(timer.remaining_seconds(now=37 * 3600 + 2710), 890)
-        timer.skip(now=37 * 3600 + 2711)
-        self.assertEqual(timer.current_phase.name, "作業中")
+        self.assertTrue(timer.tick(now=37 * 3300 + 2700))
+        self.assertEqual(timer.current_phase.name, "Break")
+        self.assertEqual(timer.remaining_seconds(now=37 * 3300 + 2710), 590)
+        timer.skip(now=37 * 3300 + 2711)
+        self.assertEqual(timer.current_phase.name, "Focus")
 
     def test_12_13_34_node24_build_and_windows_icon_contract(self):
         ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
