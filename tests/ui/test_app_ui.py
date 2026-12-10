@@ -441,7 +441,6 @@ class CardSettingsTests(unittest.TestCase):
 
     def test_multicard_expansion_persists_when_deleting_another_card(self):
         first, second = self.dialog.cards
-        second.expand_button.click()
         self.assertTrue(first.expand_button.isChecked())
         self.assertTrue(second.expand_button.isChecked())
         with patch.object(
@@ -1183,6 +1182,8 @@ class AppRegressionTests(unittest.TestCase):
         with patch.object(self.controller, "_show_tray_menu") as menu:
             self.controller._tray_activated(QSystemTrayIcon.ActivationReason.Context)
             menu.assert_called_once()
+        self.controller.show_settings()
+        self.controller.settings_dialog.cards[1].notify.setChecked(True)
         self.controller.tray = Mock()
         self.controller.skip()
         self.controller.tray.showMessage.assert_called_once()
