@@ -1,0 +1,49 @@
+name: Publish verified FocusLoop 1.3.1 draft (one-shot)
+
+on:
+  workflow_run:
+    workflows: ["Prepare FocusLoop 1.3.1 draft (one-shot)"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-1.3.1-once.yml'
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: focusloop-publish-1-3-1
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'ochreotter/FocusLoop' && (github.event_name == 'push' || github.event.workflow_run.id == 48486959772)
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify successful build and publish only the expected draft
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          run="$(gh api "repos/$repo/actions/runs/48486959772")"
+          jq -e '.head_sha == "3a5aecd4d202eb9399981197121bfcf9b8117765" and .name == "Prepare FocusLoop 1.3.1 draft (one-shot)"' <<< "$run"
+          if [[ "$(jq -r .status <<< "$run")" != completed ]]; then
+            echo 'Preparation is still running; the completion event will evaluate publication.'
+            exit 0
+          fi
+          jq -e '.conclusion == "success"' <<< "$run"
+          gh api "repos/$repo/actions/runs/48486718849" --jq '.conclusion' | grep -Fx success
+          gh api "repos/$repo/git/ref/tags/1.3.1" --jq '.object.sha' | grep -Fx '3a5aecd4d202eb9399981197121bfcf9b8117765'
+          release="$(gh api --paginate "repos/$repo/releases?per_page=100" | jq -es 'add | map(select(.tag_name == "1.3.1")) | if length == 1 then .[0] else error("Expected one 1.3.1 release") end')"
+          jq -e '.prerelease == false and (.body | contains("45 / 10 default")) and (.assets | length == 4) and (.assets | all(.state == "uploaded" and .size > 0 and (.digest | test("^sha256:[0-9a-f]{64}$"))))' <<< "$release"
+          jq -e '(.assets | map({key: .name, value: .digest}) | from_entries) as $a | ($a | keys) == ["FocusLoop-Windows.zip", "Qt-PySide6-SHA256SUMS.txt", "pyside-setup-everywhere-src-6.12.0.tar.xz", "qt-everywhere-src-6.12.0.tar.xz"] and $a["pyside-setup-everywhere-src-6.12.0.tar.xz"] == "sha256:099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751" and $a["qt-everywhere-src-6.12.0.tar.xz"] == "sha256:98ff4f44bac6ec3e1e62ee2a4316ae0e3d15badb015d753cc0268a20db52f165" and $a["Qt-PySide6-SHA256SUMS.txt"] == "sha256:3f2f182ee11e6d976ed0c2228503b8ffef84367aeaafde23ad81c0df4a85cf97"' <<< "$release"
+          if [[ "$(jq -r .draft <<< "$release")" == false ]]; then
+            echo '1.3.1 already published'
+            exit 0
+          fi
+          id="$(jq -r .id <<< "$release")"
+          gh api --method PATCH "repos/$repo/releases/$id" -F draft=false -f make_latest=true | jq -e 'select(.tag_name == "1.3.1" and .draft == false and .published_at != null) | {tag_name, published_at, html_url}'
