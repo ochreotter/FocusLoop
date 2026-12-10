@@ -99,32 +99,27 @@ class ContrastTextTests(unittest.TestCase):
             self.assertEqual(simple.remaining_ratio, 0.5)
         simple.close()
 
-    def test_modern_title_is_above_clock_and_loop_is_below(self):
-        overlay = Overlay(PhaseConfig("作業", 45, font_size=300, show_loop=True))
+    def test_standard_title_is_above_clock(self):
+        overlay = Overlay(PhaseConfig("作業", 45, font_size=300))
         overlay.show()
         self.app.processEvents()
         with patch("focusloop.overlay.draw_shadowed_text", wraps=draw_shadowed_text) as draw:
             image = overlay.grab()
             self.assertFalse(image.isNull())
-            self.assertEqual(draw.call_count, 3)
+            self.assertEqual(draw.call_count, 2)
             calls = draw.call_args_list
-            self.assertEqual(calls[0].args[2], "01")
-            self.assertEqual(calls[1].args[2], "45:00")
-            self.assertEqual(calls[2].args[2], "作業")
-            loop_y = calls[0].args[1].center().y()
-            clock_y = calls[1].args[1].center().y()
-            title_y = calls[2].args[1].center().y()
-            self.assertLess(title_y, clock_y)
-            self.assertLess(clock_y, loop_y)
+            self.assertEqual(calls[0].args[2], "45:00")
+            self.assertEqual(calls[1].args[2], "作業")
+            self.assertLess(calls[1].args[1].center().y(), calls[0].args[1].center().y())
         screen = self.app.primaryScreen().availableGeometry()
         self.assertTrue(screen.contains(overlay.geometry()))
         self.assertLessEqual(overlay._render_font_size, 300)
         overlay.close()
 
     def test_simple_and_modern_draw_text_with_shared_shadow(self):
-        for style, show_loop, expected in (("simple", False, 1), ("simple", True, 1), ("modern", False, 2), ("modern", True, 3)):
-            with self.subTest(style=style, show_loop=show_loop):
-                overlay = Overlay(PhaseConfig("作業", 45, color="black", simple=(style == "simple"), show_loop=show_loop))
+        for style, expected in (("simple", 1), ("modern", 2)):
+            with self.subTest(style=style):
+                overlay = Overlay(PhaseConfig("作業", 45, color="black", simple=(style == "simple")))
                 overlay.show()
                 self.app.processEvents()
                 with patch("focusloop.overlay.draw_shadowed_text", wraps=draw_shadowed_text) as draw:

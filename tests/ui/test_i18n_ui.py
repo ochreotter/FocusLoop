@@ -50,7 +50,6 @@ class LocalizedAppTests(unittest.TestCase):
     def test_english_translation_and_no_timer_or_phase_mutation(self):
         self.controller.show_settings()
         dialog = self.controller.settings_dialog
-        self.controller.timer_model.loop_number = 5
         self.controller.update()
         first, second = dialog.cards
         second.expand_button.setChecked(True)
@@ -68,7 +67,6 @@ class LocalizedAppTests(unittest.TestCase):
         self.assertEqual(dialog.cards[1].name.text(), "休憩中")
         self.assertTrue(all(c.expand_button.isChecked() for c in dialog.cards))
         self.assertEqual(self.controller.timer_model.phases, phases)
-        self.assertEqual(self.controller.timer_model.loop_number, 5)
         self.assertLessEqual(abs(before - self.controller.timer_model.remaining_seconds()), 1)
         self.assertEqual(self.controller.overlay.phase_config.name, "作業中")
         self.assertIn("Amber", dialog.cards[0].summary.text())
@@ -84,18 +82,18 @@ class LocalizedAppTests(unittest.TestCase):
         self.assertIn("Pause", [a.text() for a in self.controller.menu.actions()])
         self.assertIn("Previous phase", [a.text() for a in self.controller.menu.actions()])
         self.assertIn("Next phase", [a.text() for a in self.controller.menu.actions()])
-        self.assertIn("Reset loop count", [a.text() for a in self.controller.menu.actions()])
+        self.assertNotIn("Reset loop count", [a.text() for a in self.controller.menu.actions()])
         self.assertEqual(
             [action.text() for action in self.controller.menu.actions()
              if action in (self.controller.pause_action, self.controller.previous_action,
                            self.controller.skip_action,
-                           self.controller.reset_action, self.controller.loop_reset_action)],
-            ["Pause", "Previous phase", "Next phase", "Reset current phase", "Reset loop count"],
+                           self.controller.reset_action)],
+            ["Pause", "Previous phase", "Next phase", "Reset current phase"],
         )
         self.assertEqual(
             [dialog.layout().itemAt(dialog.layout().count() - 1).layout()
-             .itemAt(i).widget().text() for i in range(5)],
-            ["Pause", "Previous phase", "Next phase", "Reset current phase", "Reset loop count"],
+             .itemAt(i).widget().text() for i in range(4)],
+            ["Pause", "Previous phase", "Next phase", "Reset current phase"],
         )
         self.assertIn("Settings", [a.text() for a in self.controller.menu.actions()])
         self.assertIn("Quit", [a.text() for a in self.controller.menu.actions()])
@@ -110,13 +108,12 @@ class LocalizedAppTests(unittest.TestCase):
         self.controller.settings.sync()
         self.assertIn('"作業中"', self.controller.settings.value("phases_json"))
 
-    def test_translated_tray_loop_reset_and_settings_next_phase(self):
+    def test_translated_tray_and_settings_next_phase(self):
         self.controller.show_settings()
         dialog = self.controller.settings_dialog
         dialog.language_combo.setCurrentIndex(dialog.language_combo.findData("en"))
         self.assertEqual(dialog.previous_button.text(), "Previous phase")
         self.assertEqual(dialog.skip_button.text(), "Next phase")
-        self.assertEqual(dialog.loop_reset_button.text(), "Reset loop count")
         self.assertEqual(dialog.pause_button.text(), "Pause")
 
         dialog.skip_button.click()
@@ -131,22 +128,16 @@ class LocalizedAppTests(unittest.TestCase):
         self.assertEqual(self.controller.overlay.phase_config.name, "休憩中")
 
         self.controller.timer_model.pause()
-        self.controller.timer_model.loop_number = 7
         self.controller.update()
         before = self.controller.timer_model.remaining_seconds()
-        self.controller.loop_reset_action.trigger()
         self.assertEqual(self.controller.timer_model.remaining_seconds(), before)
         self.assertTrue(self.controller.timer_model.paused)
-        self.assertEqual(self.controller.timer_model.loop_number, 1)
-        self.assertEqual(dialog.loop_label.text(), "01")
         self.assertEqual(dialog.pause_button.text(), "Resume")
 
         dialog.language_combo.setCurrentIndex(dialog.language_combo.findData("ja"))
         self.assertEqual(dialog.previous_button.text(), "前のフェーズへ")
         self.assertEqual(dialog.skip_button.text(), "次のフェーズへ")
-        self.assertEqual(dialog.loop_reset_button.text(), "ループ数をリセット")
         self.assertEqual(self.controller.previous_action.text(), "前のフェーズへ")
-        self.assertEqual(self.controller.loop_reset_action.text(), "ループ数をリセット")
         self.assertEqual(self.controller.menu.actions()[0], self.controller.status_action)
 
     def test_language_change_bidirectional_and_custom_names_unchanged(self):

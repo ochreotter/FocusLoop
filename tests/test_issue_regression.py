@@ -28,7 +28,6 @@ class IssueContractTests(unittest.TestCase):
         self.assertEqual(timer.remaining_seconds(now=2700.0), 900)
         self.assertTrue(timer.tick(now=3600.0))
         self.assertEqual(timer.current_phase.name, "作業中")
-        self.assertEqual(timer.loop_number, 2)
 
         timer.pause(now=3700.0)
         frozen = timer.remaining_seconds(now=9000.0)
@@ -123,17 +122,13 @@ class IssueContractTests(unittest.TestCase):
             default_phases(20, 9, 55),
         )
 
-    def test_18_late_sleep_skip_and_loop_reset_do_not_touch_remaining(self):
+    def test_18_late_sleep_and_skip_preserve_cycle(self):
         timer = FocusTimer(now=0.0)
         self.assertTrue(timer.tick(now=37 * 3600 + 2700))
-        self.assertEqual(timer.loop_number, 38)
         self.assertEqual(timer.current_phase.name, "休憩中")
-        before = timer.remaining_seconds(now=37 * 3600 + 2710)
-        timer.reset_loop_count()
-        self.assertEqual(timer.loop_number, 1)
-        self.assertEqual(timer.remaining_seconds(now=37 * 3600 + 2710), before)
+        self.assertEqual(timer.remaining_seconds(now=37 * 3600 + 2710), 890)
         timer.skip(now=37 * 3600 + 2711)
-        self.assertEqual(timer.loop_number, 2)
+        self.assertEqual(timer.current_phase.name, "作業中")
 
     def test_12_13_34_node24_build_and_windows_icon_contract(self):
         ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")

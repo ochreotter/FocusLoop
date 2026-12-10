@@ -159,7 +159,7 @@ def render() -> None:
             progress = (seconds + 1) / (15 * 60)
         overlay.set_clock(
             f"{seconds // 60:02d}:{seconds % 60:02d}",
-            phase, remaining_ratio=progress, loop_number=1,
+            phase, remaining_ratio=progress,
         )
         app.processEvents()
         frame = desktop_frame(capture(overlay), stage, i)

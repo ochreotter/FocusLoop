@@ -275,98 +275,43 @@ class TimerTests(unittest.TestCase):
         for size in (8, 200, 300):
             self.assertEqual(PhaseConfig("作業", 45, font_size=size).font_size, size)
 
-    def test_show_loop_roundtrip_and_legacy_default(self):
+    def test_legacy_loop_flag_is_ignored(self):
         import json
-        from dataclasses import asdict, replace
-        from focusloop.timer import default_phases, phases_from_json, phases_to_json
-        phases = default_phases()
-        self.assertFalse(phases[0].show_loop)
-        changed = (replace(phases[0], show_loop=True), phases[1])
-        self.assertEqual(phases_from_json(phases_to_json(changed)), changed)
-        rows = [asdict(p) for p in changed]
-        for row in rows:
-            row.pop("show_loop")
-        self.assertEqual(phases_from_json(json.dumps(rows)), phases)
-        with self.assertRaises(ValueError):
-            PhaseConfig("Invalid", 5, show_loop=1)
+        from dataclasses import asdict
+        rows = [{**asdict(p), "show_loop": True} for p in default_phases()]
+        self.assertEqual(phases_from_json(json.dumps(rows)), default_phases())
+        self.assertNotIn("show_loop", phases_to_json(default_phases()))
 
-    def test_loop_count_increments_on_wrap_and_skipping(self):
+    def test_phase_wrap_and_large_sleep(self):
         timer = FocusTimer(now=0.0)
-        self.assertEqual(timer.loop_number, 1)
         timer.tick(now=2700)
-        self.assertEqual(timer.loop_number, 1)
+        self.assertEqual(timer.current_phase.name, "休憩中")
         timer.tick(now=3600)
-        self.assertEqual(timer.loop_number, 2)
-        timer.skip(now=3601)
-        self.assertEqual(timer.loop_number, 2)
-        timer.skip(now=3602)
-        self.assertEqual(timer.loop_number, 3)
-
-    def test_loop_count_catches_up_after_large_sleep(self):
-        timer = FocusTimer(now=0.0)
+        self.assertEqual(timer.current_phase.name, "作業中")
         timer.tick(now=3600 * 5 + 2701)
         self.assertEqual(timer.current_phase.name, "休憩中")
-        self.assertEqual(timer.loop_number, 6)
-
-    def test_previous_from_first_wraps_and_decrements_loop_without_underflow(self):
-        timer = FocusTimer((
-            PhaseConfig("Work", 1),
-            PhaseConfig("Break", 2),
-            PhaseConfig("Rest", 3),
-        ), now=0.0, initial_loop=5)
-        self.assertEqual(timer.loop_number, 5)
-        timer.previous(now=10.0)
-        self.assertEqual(timer.phase_index, 2)
-        self.assertEqual(timer.loop_number, 4)
-        self.assertEqual(timer.remaining_seconds(now=10.0), 180)
-        self.assertEqual(timer.remaining_seconds(now=40.0), 150)
-
-        timer.skip(now=50.0)
-        self.assertEqual(timer.phase_index, 0)
-        self.assertEqual(timer.loop_number, 5)
-        self.assertEqual(timer.remaining_seconds(now=50.0), 60)
-        timer.skip(now=60.0)
-        self.assertEqual(timer.phase_index, 1)
-        timer.previous(now=75.0)
-        self.assertEqual(timer.phase_index, 0)
-        self.assertEqual(timer.loop_number, 5)
-        self.assertEqual(timer.remaining_seconds(now=75.0), 60)
-
-        timer.reset_loop_count()
-        timer.previous(now=80.0)
-        self.assertEqual(timer.phase_index, 2)
-        self.assertEqual(timer.loop_number, 1)
-        self.assertEqual(timer.remaining_seconds(now=80.0), 180)
+        self.assertEqual(timer.remaining_seconds(now=3600 * 5 + 2701), 899)
+        timer.skip(now=3600 * 5 + 2702)
+        self.assertEqual(timer.current_phase.name, "作業中")
+        timer.previous(now=3600 * 5 + 2703)
+        self.assertEqual(timer.current_phase.name, "休憩中")
 
     def test_previous_while_paused_and_single_phase(self):
-        timer = FocusTimer(now=0.0, initial_loop=3)
+        timer = FocusTimer(now=0.0)
         timer.pause(now=15.0)
         self.assertTrue(timer.paused)
         timer.previous(now=100.0)
         self.assertEqual(timer.phase_index, 1)
-        self.assertEqual(timer.loop_number, 2)
         self.assertTrue(timer.paused)
         self.assertEqual(timer.remaining_seconds(now=10000.0), 900)
         timer.resume(now=200.0)
         self.assertEqual(timer.remaining_seconds(now=220.0), 880)
 
-        one = FocusTimer((PhaseConfig("Solo", 2),), now=0.0, initial_loop=2)
+        one = FocusTimer((PhaseConfig("Solo", 2),), now=0.0)
         one.previous(now=40.0)
         self.assertEqual(one.phase_index, 0)
-        self.assertEqual(one.loop_number, 1)
         self.assertEqual(one.remaining_seconds(now=40.0), 120)
         one.previous(now=50.0)
-        self.assertEqual(one.loop_number, 1)
-
-    def test_reset_loop_count_does_not_restart_running_timer(self):
-        timer = FocusTimer(initial_loop=12, now=0.0)
-        deadline = timer._deadline
-        timer.reset_loop_count()
-        self.assertEqual(timer.loop_number, 1)
-        self.assertEqual(timer._deadline, deadline)
-        self.assertEqual(timer.remaining_seconds(now=30), 2670)
-        timer.skip(now=35)
-        self.assertEqual(timer.loop_number, 1)
 
     def test_gradient_settings_roundtrip_and_old_fallback(self):
         gradient_phase = PhaseConfig(
@@ -402,9 +347,6 @@ class TimerTests(unittest.TestCase):
         for kwargs in ({"gradient": "true"}, {"gradient_end": "invalid"}):
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 PhaseConfig("作業", 45, **kwargs)
-        for initial in (0, -1, True):
-            with self.subTest(initial=initial), self.assertRaises(ValueError):
-                FocusTimer(initial_loop=initial, now=0)
 
     def test_invalid_settings(self):
         for duration in (0, 241, -1, 1.5, True):
