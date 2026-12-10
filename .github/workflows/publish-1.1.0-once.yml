@@ -1,0 +1,38 @@
+name: Publish verified FocusLoop 1.1.0 draft (one-shot)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-1.1.0-once.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'ochreotter/FocusLoop'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the existing draft, tag and uploaded assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          release="$(gh api "repos/$repo/releases/476220347")"
+          jq -e '.tag_name == "1.1.0" and .draft == true and .prerelease == false and (.body | contains("ポモドーロ")) and (.assets | length == 4) and (.assets | all(.state == "uploaded" and .size > 0))' <<< "$release"
+          jq -e '(.assets | map({key: .name, value: .digest}) | from_entries) == {
+            "FocusLoop-Windows.zip": "sha256:f685e0b60931fd6dc9498039afeb5d166a321870483f0856c12d370d1cf979e3",
+            "pyside-setup-everywhere-src-6.12.0.tar.xz": "sha256:099c1a597cf33c1b000e11cf68a0b82d216fb802bf81726efc720394f10c7751",
+            "qt-everywhere-src-6.12.0.tar.xz": "sha256:98ff4f44bac6ec3e1e62ee2a4316ae0e3d15badb015d753cc0268a20db52f165",
+            "Qt-PySide6-SHA256SUMS.txt": "sha256:3f2f182ee11e6d976ed0c2228503b8ffef84367aeaafde23ad81c0df4a85cf97"
+          }' <<< "$release"
+          gh api "repos/$repo/git/ref/tags/1.1.0" --jq '.object.sha' | grep -Fx '3258aa58edf614ef030d19c88cbe2bde62fa5b01'
+          gh api "repos/$repo/actions/runs/48480639632" --jq '.conclusion' | grep -Fx success
+      - name: Publish the existing release without changing its notes or assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/476220347" -F draft=false -f make_latest=true | jq -e 'select(.draft == false and .published_at != null) | {tag_name, published_at, html_url}'
