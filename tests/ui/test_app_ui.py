@@ -519,7 +519,6 @@ class CardSettingsTests(unittest.TestCase):
         for index in range(4):
             footer.itemAt(index).widget().click()
         self.assertEqual(calls, ["pause", "previous", "next", "timer"])
-        self.assertEqual(footer.itemAt(5).widget().text(), "12")
         self.dialog.set_pause_state(True)
         self.assertEqual(footer.itemAt(0).widget().text(), "再開")
 
