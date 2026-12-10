@@ -138,7 +138,7 @@ class LocalizedAppTests(unittest.TestCase):
         self.assertEqual(self.controller.timer_model.remaining_seconds(), before)
         self.assertTrue(self.controller.timer_model.paused)
         self.assertEqual(self.controller.timer_model.loop_number, 1)
-        self.assertEqual(dialog.loop_label.text(), "LOOP 01")
+        self.assertEqual(dialog.loop_label.text(), "01")
         self.assertEqual(dialog.pause_button.text(), "Resume")
 
         dialog.language_combo.setCurrentIndex(dialog.language_combo.findData("ja"))

@@ -345,6 +345,12 @@ class PhaseCard(QFrame):
         self.notify.setChecked(bool(values["notify"]))
         field(4, 1, "通知", self.notify)
 
+        self.show_loop = QCheckBox(tr("ループ数を表示する", owner.language), self.body)
+        self.show_loop.setObjectName("phase_show_loop_checkbox")
+        self.show_loop.setToolTip(tr("標準表示でループ数を表示します。Simpleでは表示しません。", owner.language))
+        self.show_loop.setChecked(bool(values.get("show_loop", False)))
+        field(5, 0, "ループ数", self.show_loop)
+
         delete_area = QWidget(self.body)
         delete_layout = QHBoxLayout(delete_area)
         delete_layout.setContentsMargins(0, 0, 0, 0)
@@ -368,7 +374,7 @@ class PhaseCard(QFrame):
         for control in (
             self.name, self.minutes, self.color, self.gradient,
             self.gradient_end, self.size, self.opacity, self.simple,
-            self.topmost, self.hidden, self.position, self.notify, self.delete_button,
+            self.topmost, self.hidden, self.position, self.notify, self.show_loop, self.delete_button,
         ):
             control.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
 
@@ -384,7 +390,7 @@ class PhaseCard(QFrame):
         for widget in (
             self.name, self.minutes, self.color, self.gradient, self.gradient_end,
             self.size, self.opacity, self.simple, self.position, self.topmost,
-            self.hidden, self.notify,
+            self.hidden, self.notify, self.show_loop,
         ):
             if isinstance(widget, QLineEdit):
                 widget.textChanged.connect(self._changed)
@@ -414,6 +420,7 @@ class PhaseCard(QFrame):
             "topmost": self.topmost.isChecked(),
             "hidden": self.hidden.isChecked(),
             "notify": self.notify.isChecked(),
+            "show_loop": self.show_loop.isChecked(),
         }
 
     def _refresh_summary(self) -> None:
@@ -543,7 +550,9 @@ class SettingsDialog(QDialog):
         self.preset_combo.currentIndexChanged.connect(self._preset_controls)
         self._translate_presets()
         self._refresh_presets(self.preset_store.active_id)
-        self.loop_label = QLabel(f"LOOP {timer.loop_number:02d}", self)
+        self.loop_label = QLabel(f"{timer.loop_number:02d}", self)
+        self.loop_label.setToolTip(tr("現在のループ数", self.language))
+        self.loop_label.setAccessibleName(tr("現在のループ数", self.language))
         self.pause_button = QPushButton(self)
         self.pause_button.setObjectName("pause_button")
         self.set_pause_state(timer.paused)
@@ -687,7 +696,7 @@ class SettingsDialog(QDialog):
             return
         if not confirm_change(self, tr("プリセット", self.language),
                               tr("選択したプリセットを適用しますか？", self.language),
-                              tr("現在のフェーズ設定を置き換え、先頭のフェーズ・LOOP 01に戻ります。", self.language),
+                              tr("現在のフェーズ設定を置き換え、先頭のフェーズ・ループ数01に戻ります。", self.language),
                               tr("適用", self.language), self.language):
             return
         self.preset_store.set_active(item.id)
@@ -970,7 +979,7 @@ class SettingsDialog(QDialog):
         self._refresh_presets()
 
     def set_loop_number(self, number: int) -> None:
-        self.loop_label.setText(f"LOOP {number:02d}")
+        self.loop_label.setText(f"{number:02d}")
 
     def set_pause_state(self, paused: bool) -> None:
         self._paused = paused
@@ -991,6 +1000,8 @@ class SettingsDialog(QDialog):
         if self.update_button.isEnabled():
             self.update_button.setText(tr("更新を確認", language))
         self.loop_reset_button.setText(tr("ループ数をリセット", language))
+        self.loop_label.setToolTip(tr("現在のループ数", language))
+        self.loop_label.setAccessibleName(tr("現在のループ数", language))
         self.timer_reset_button.setText(tr("現在のフェーズをリセット", language))
         self.previous_button.setText(tr("前のフェーズへ", language))
         self.skip_button.setText(tr("次のフェーズへ", language))

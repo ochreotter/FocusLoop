@@ -23,8 +23,24 @@ class PresetTests(unittest.TestCase):
         default = store.items[0]
         self.assertEqual([p.minutes for p in default.phases], [25, 5])
         self.assertEqual([p.name for p in default.phases], ["Focus", "Break"])
+        self.assertTrue(all(p.show_loop for p in default.phases))
         store.delete(default.id)
         self.assertEqual(PresetStore(settings).items, [])
+
+    def test_legacy_preset_loop_migration(self):
+        settings = FakeSettings()
+        store = PresetStore(settings)
+        custom = store.add("Custom", default_phases())
+        payload = json.loads(settings["presets_json"])
+        for item in payload["presets"]:
+            for phase in item["phases"]:
+                phase.pop("show_loop")
+        settings["presets_json"] = json.dumps(payload)
+        restored = PresetStore(settings)
+        self.assertTrue(all(p.show_loop for p in restored.items[0].phases))
+        self.assertFalse(any(p.show_loop for p in restored.get(custom.id).phases))
+        restored.overwrite(restored.items[0].id, default_phases())
+        self.assertFalse(any(p.show_loop for p in PresetStore(settings).items[0].phases))
 
     def test_crud_and_snapshot(self):
         settings = FakeSettings()

@@ -3,6 +3,10 @@
 LANGUAGES = ("ja", "en")
 
 ENGLISH = {
+    "ループ数": "Loop count",
+    "ループ数を表示する": "Show loop count",
+    "現在のループ数": "Current loop count",
+    "標準表示でループ数を表示します。Simpleでは表示しません。": "Show the loop count in standard mode. Hidden in Simple mode.",
     "プリセット": "Presets",
     "プリセットを選択": "Select preset",
     "プリセットを読み込めません。": "Presets could not be loaded.",
@@ -13,7 +17,7 @@ ENGLISH = {
     "プリセット名": "Preset name",
     "プリセット名またはフェーズの設定が無効です。名前の重複も確認してください。": "Invalid preset name or phase settings. Check for duplicate names.",
     "選択したプリセットを適用しますか？": "Apply selected preset?",
-    "現在のフェーズ設定を置き換え、先頭のフェーズ・LOOP 01に戻ります。": "Replace current phase settings and restart at the first phase and LOOP 01.",
+    "現在のフェーズ設定を置き換え、先頭のフェーズ・ループ数01に戻ります。": "Replace current phase settings and restart at the first phase and loop count 01.",
     "選択したプリセットを上書きしますか？": "Overwrite selected preset?",
     "選択したプリセットを削除しますか？": "Delete selected preset?",
     "現在のフェーズ設定は維持されます。": "Current phase settings will be kept.",

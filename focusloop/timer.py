@@ -45,6 +45,7 @@ class PhaseConfig:
     topmost: bool = True
     hidden: bool = False
     notify: bool = True
+    show_loop: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not 1 <= len(self.name.strip()) <= 40:
@@ -71,6 +72,8 @@ class PhaseConfig:
             raise ValueError("hidden must be a boolean")
         if type(self.notify) is not bool:
             raise ValueError("notify must be a boolean")
+        if type(self.show_loop) is not bool:
+            raise ValueError("show_loop must be a boolean")
 
 
 def default_phases(
@@ -135,6 +138,7 @@ def phases_from_json(
                     topmost=row.get("topmost", True),
                     hidden=row.get("hidden", False),
                     notify=row.get("notify", legacy_notify),
+                    show_loop=row.get("show_loop", False),
                 )
                 for row in rows
             ]

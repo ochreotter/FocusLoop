@@ -32,14 +32,14 @@ Python is **not** required for the packaged Windows app. Keep the entire extract
 
 - **Automatic focus/break cycles.** Defaults to **45 minutes of work** followed by **15 minutes of break**, repeated indefinitely. Add, delete, or reorder phases as needed.
 - **Transparent, click-through overlay.** No opaque background panel; interact with apps underneath. Position the timer in any corner or the center.
-- **Animated circular progress ring.** A smooth countdown ring (up to 30 FPS), with the phase name above the time and the loop number below it.
+- **Animated circular progress ring.** A smooth countdown ring (up to 30 FPS), with the phase name above the time and an optional numeric loop count below it. Enable Show loop count per phase (off by default, on in the Pomodoro preset). Simple mode always displays only the time.
 - **Two display modes.** Choose the standard ring view or a minimal **Simple** mode showing only the countdown.
 - **Per-phase customization.** Set a name, duration (1–240 minutes), color (seven presets), optional two-color gradient, font size (8–300 pt), opacity (0–100%), position, always-on-top behavior, and visibility.
 - **System tray controls.** Pause/resume, move to the previous or next phase, reset the current phase or loop count, open settings, or quit.
 - **One instance per user.** Running FocusLoop again while it is in the system tray opens the existing settings window instead of launching another timer.
 - **Per-phase notifications.** Enable or disable Windows notifications separately for each phase. The setting applies when that phase starts, including automatic transitions and manual skips. Existing global notification preferences are migrated automatically.
 - **English and Japanese UI.** Switch languages instantly without resetting the timer. Phase names are never automatically translated.
-- **Named presets.** Save, apply, overwrite, rename or delete complete phase configurations. A Pomodoro preset (Focus 25 min / Break 5 min) is included on first launch. Applying a preset restarts at the first phase and LOOP 01, preserving pause state. Edits affect the current configuration only until explicitly saved; resetting settings keeps presets.
+- **Named presets.** Save, apply, overwrite, rename or delete complete phase configurations. A Pomodoro preset (Focus 25 min / Break 5 min) is included on first launch. Applying a preset restarts at the first phase and loop count 01, preserving pause state. Edits affect the current configuration only until explicitly saved; resetting settings keeps presets.
 - **Settings saved automatically.** Changes take effect immediately and persist across launches.
 - **In-app updates.** Check GitHub Releases, verify the downloaded Windows package, and restart into the new version, with rollback attempted on failure.
 - **Safer settings navigation.** Mouse-wheel scrolling does not accidentally change dropdown selections, duration, size or opacity values. Enter in the settings dialog cannot activate a default button; phase edits still apply immediately.
