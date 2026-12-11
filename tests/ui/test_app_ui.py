@@ -292,7 +292,7 @@ class CardSettingsTests(unittest.TestCase):
 
     def test_update_controls_show_version_without_changing_timer(self):
         version = self.dialog.version_label.text()
-        self.assertEqual(version, "1.3.3")
+        self.assertEqual(version, '<a href="https://github.com/ochreotter/FocusLoop/releases/tag/1.3.4">1.3.4</a>')
         self.assertEqual(self.dialog.update_button.text(), "更新を確認")
         self.assertTrue(self.dialog.update_button.isEnabled())
         phases = [card.snapshot() for card in self.dialog.cards]
@@ -310,6 +310,24 @@ class CardSettingsTests(unittest.TestCase):
         )
         self.assertEqual(self.dialog.update_button.text(), "Check for updates")
         self.assertEqual(self.dialog.version_label.text(), version)
+
+    def test_version_link_opens_current_release_and_translates_tooltip(self):
+        label = self.dialog.version_label
+        url = "https://github.com/ochreotter/FocusLoop/releases/tag/1.3.4"
+        self.assertEqual(label.toolTip(), "リリースノートを開く")
+        self.assertEqual(label.cursor().shape(), Qt.CursorShape.PointingHandCursor)
+        self.assertEqual(label.focusPolicy(), Qt.FocusPolicy.NoFocus)
+        self.assertEqual(label.textInteractionFlags(), Qt.TextInteractionFlag.LinksAccessibleByMouse)
+        phases = [card.snapshot() for card in self.dialog.cards]
+        with patch("focusloop.app.QDesktopServices.openUrl") as open_url:
+            QTest.mouseClick(label, Qt.MouseButton.LeftButton, pos=label.rect().center())
+            open_url.assert_called_once()
+            self.assertEqual(open_url.call_args.args[0].toString(), url)
+        self.assertEqual([card.snapshot() for card in self.dialog.cards], phases)
+        self.assertEqual(self.events, [])
+        self.dialog.language_combo.setCurrentIndex(self.dialog.language_combo.findData("en"))
+        self.assertEqual(label.toolTip(), "Open release notes")
+        self.assertEqual(label.text(), f'<a href="{url}">1.3.4</a>')
 
     def test_japanese_help_text_and_tooltips_use_polite_style(self):
         card = self.dialog.cards[0]
@@ -752,7 +770,7 @@ class AppRegressionTests(unittest.TestCase):
     def test_japanese_update_dialogs_use_polite_messages(self):
         self.controller.show_settings()
         self.assertEqual(self.controller.language, "ja")
-        release = Mock(version="1.3.4")
+        release = Mock(version="1.3.5")
 
         with patch.object(QMessageBox, "warning") as warning:
             self.controller._on_update_checked(None, "network error")
@@ -767,7 +785,7 @@ class AppRegressionTests(unittest.TestCase):
         ):
             self.controller._on_update_checked(release, None)
             message = info.call_args.args[2]
-            self.assertIn("新しいバージョン 1.3.4 を利用できます。", message)
+            self.assertIn("新しいバージョン 1.3.5 を利用できます。", message)
             self.assertIn("Windows配布版のみ対応しています。", message)
 
         with (
@@ -777,7 +795,7 @@ class AppRegressionTests(unittest.TestCase):
         ):
             self.controller._on_update_checked(release, None)
             message = question.call_args.args[2]
-            self.assertIn("1.3.4 に更新しますか？", message)
+            self.assertIn("1.3.5 に更新しますか？", message)
             self.assertIn("自動的に再起動します。", message)
 
         with patch.object(QMessageBox, "warning") as warning:

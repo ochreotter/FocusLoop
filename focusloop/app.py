@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import asdict
 import threading
 
-from PySide6.QtCore import QEvent, QMimeData, QObject, QPoint, QSize, QSettings, Qt, QTimer, Signal, Slot
-from PySide6.QtGui import QColor, QCursor, QDrag, QGuiApplication, QIcon, QPainter, QPixmap
+from PySide6.QtCore import QEvent, QMimeData, QObject, QPoint, QSize, QSettings, Qt, QTimer, QUrl, Signal, Slot
+from PySide6.QtGui import QColor, QCursor, QDesktopServices, QDrag, QGuiApplication, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QAbstractButton,
@@ -636,8 +636,18 @@ class SettingsDialog(QDialog):
         language_row.addWidget(self.language_label)
         language_row.addWidget(self.language_combo)
         language_row.addStretch()
-        self.version_label = QLabel(updates.VERSION, self)
+        release_url = f"https://github.com/ochreotter/FocusLoop/releases/tag/{updates.VERSION}"
+        self.version_label = QLabel(f'<a href="{release_url}">{updates.VERSION}</a>', self)
         self.version_label.setObjectName("version_label")
+        self.version_label.setTextFormat(Qt.TextFormat.RichText)
+        self.version_label.setTextInteractionFlags(Qt.TextInteractionFlag.LinksAccessibleByMouse)
+        self.version_label.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.version_label.setOpenExternalLinks(False)
+        self.version_label.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.version_label.setToolTip(tr("リリースノートを開く", self.language))
+        self.version_label.linkActivated.connect(
+            lambda url: QDesktopServices.openUrl(QUrl(url))
+        )
         language_row.addWidget(self.version_label)
         self.update_button = QPushButton(tr("更新を確認", self.language), self)
         self.update_button.setObjectName("update_button")
@@ -1062,6 +1072,7 @@ class SettingsDialog(QDialog):
         self.language = language
         self.setWindowTitle(f"FocusLoop - {tr('設定', language)}")
         self.language_label.setText(tr("言語", language))
+        self.version_label.setToolTip(tr("リリースノートを開く", language))
         selected_preset = self.preset_combo.currentData()
         self._translate_presets()
         self._refresh_presets(selected_preset)

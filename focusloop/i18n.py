@@ -28,6 +28,7 @@ ENGLISH = {
     "このフェーズの開始時に通知します。": "Notify when this phase begins.",
     "設定": "Settings",
     "更新を確認": "Check for updates",
+    "リリースノートを開く": "Open release notes",
     "確認中...": "Checking...",
     "ダウンロード中...": "Downloading...",
     "システムトレイを利用できないため、起動できません。":

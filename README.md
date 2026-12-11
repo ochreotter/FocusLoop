@@ -74,7 +74,7 @@ Changing phase order or duration restarts from the first phase. Appearance chang
 
 ## Updating the Windows app
 
-Click **Check for updates** in settings. FocusLoop queries the latest *published, non-prerelease* GitHub Release and asks for confirmation before downloading a newer version.
+Click the version number in the upper-right corner of settings to open the installed version's release notes in your default browser. Click **Check for updates** in settings. FocusLoop queries the latest *published, non-prerelease* GitHub Release and asks for confirmation before downloading a newer version.
 
 The updater checks the ZIP's size and SHA-256 digest, validates its contents, stages the new installation beside the existing folder, and uses a separate PowerShell process to replace the folder after FocusLoop exits. It then launches the updated app and attempts to restore the old version if the update fails.
 
