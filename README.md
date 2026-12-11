@@ -110,3 +110,5 @@ For packaging and release checks, see the [release guide](docs/releasing.md). Bu
 FocusLoop's original source is released under the [MIT License](LICENSE). The distributed app also includes third-party software such as **PySide6/Qt**, with separate licensing obligations. See [Third-Party Notices](THIRD_PARTY_NOTICES.md) and the [library replacement guide](docs/library-replacement.md).
 
 *For detailed Japanese documentation, see [README.ja.md](README.ja.md).*
+
+On Windows, unlocking the session or resuming from sleep reapplies topmost Z-order to the visible always-on-top timer without moving, resizing or activating it. No periodic polling is used.
