@@ -123,7 +123,7 @@ class WindowsSessionRecovery(QAbstractNativeEventFilter):
     def nativeEventFilter(self, event_type, message):  # noqa: N802 - Qt API
         if bytes(event_type) == b"windows_generic_MSG" and self.hwnd is not None:
             msg = wintypes.MSG.from_address(int(message))
-            if msg.hwnd == self.hwnd:
+            if msg.hWnd == self.hwnd:
                 self.handle_message(msg.message, msg.wParam)
         return False, 0
 

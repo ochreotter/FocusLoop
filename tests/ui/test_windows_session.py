@@ -56,12 +56,12 @@ class SessionRecoveryTests(unittest.TestCase):
         try:
             recovery.hwnd = 123
             msg = wintypes.MSG()
-            msg.hwnd = 456
+            msg.hWnd = 456
             msg.message = WM_WTSSESSION_CHANGE
             msg.wParam = WTS_SESSION_UNLOCK
             self.assertEqual(recovery.nativeEventFilter(b"windows_generic_MSG", ctypes.addressof(msg)), (False, 0))
             self.assertFalse(any(t.isActive() for t in recovery.timers))
-            msg.hwnd = 123
+            msg.hWnd = 123
             recovery.nativeEventFilter(b"windows_generic_MSG", ctypes.addressof(msg))
             self.assertTrue(all(t.isActive() for t in recovery.timers))
         finally:
