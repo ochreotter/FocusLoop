@@ -41,6 +41,7 @@ from .i18n import LANGUAGES, translate as tr
 from .icons import clock_icon
 from .overlay import Overlay
 from .presets import PresetStore
+from .windows_session import WindowsSessionRecovery, raise_topmost
 from . import updates
 from .timer import (
     COLOR_PRESETS,
@@ -1172,6 +1173,7 @@ class FocusLoopApp(QObject):
         self.ring_timer.setTimerType(Qt.TimerType.PreciseTimer)
         self.ring_timer.setInterval(33)  # <= 30fps; actual repaints are angle-gated.
         self.ring_timer.timeout.connect(self._animate_ring)
+        self.session_recovery = WindowsSessionRecovery(qt_app, self._recover_topmost)
 
     def start(self) -> bool:
         if not QSystemTrayIcon.isSystemTrayAvailable():
@@ -1183,7 +1185,17 @@ class FocusLoopApp(QObject):
         self._overlay_started = True
         self.update()
         self.qt_timer.start()
+        self.session_recovery.start()
         return True
+
+    def _recover_topmost(self) -> None:
+        # Read current state at execution time: a phase change may have
+        # replaced the HWND while the delayed recovery was pending.
+        phase = self.timer_model.current_phase
+        if (self._overlay_started and phase.topmost and not phase.hidden
+                and self.overlay.isVisible() and self.overlay.phase_config.topmost
+                and not self.overlay.phase_config.hidden):
+            raise_topmost(int(self.overlay.winId()))
 
     def update(self) -> None:
         switched = self.timer_model.tick()
@@ -1523,6 +1535,7 @@ class FocusLoopApp(QObject):
         self.update()
 
     def close(self) -> None:
+        self.session_recovery.close()
         self.ring_timer.stop()
         self._overlay_started = False
         self.qt_timer.stop()
