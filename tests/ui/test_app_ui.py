@@ -292,7 +292,7 @@ class CardSettingsTests(unittest.TestCase):
 
     def test_update_controls_show_version_without_changing_timer(self):
         version = self.dialog.version_label.text()
-        self.assertEqual(version, '<a href="https://github.com/ochreotter/FocusLoop/releases/tag/1.3.4">1.3.4</a>')
+        self.assertEqual(version, '<a href="https://github.com/ochreotter/FocusLoop/releases/tag/1.3.5">1.3.5</a>')
         self.assertEqual(self.dialog.update_button.text(), "更新を確認")
         self.assertTrue(self.dialog.update_button.isEnabled())
         phases = [card.snapshot() for card in self.dialog.cards]
@@ -313,7 +313,7 @@ class CardSettingsTests(unittest.TestCase):
 
     def test_version_link_opens_current_release_and_translates_tooltip(self):
         label = self.dialog.version_label
-        url = "https://github.com/ochreotter/FocusLoop/releases/tag/1.3.4"
+        url = "https://github.com/ochreotter/FocusLoop/releases/tag/1.3.5"
         self.assertEqual(label.toolTip(), "リリースノートを開く")
         self.assertEqual(label.cursor().shape(), Qt.CursorShape.PointingHandCursor)
         self.assertEqual(label.focusPolicy(), Qt.FocusPolicy.NoFocus)
@@ -327,7 +327,7 @@ class CardSettingsTests(unittest.TestCase):
         self.assertEqual(self.events, [])
         self.dialog.language_combo.setCurrentIndex(self.dialog.language_combo.findData("en"))
         self.assertEqual(label.toolTip(), "Open release notes")
-        self.assertEqual(label.text(), f'<a href="{url}">1.3.4</a>')
+        self.assertEqual(label.text(), f'<a href="{url}">1.3.5</a>')
 
     def test_japanese_help_text_and_tooltips_use_polite_style(self):
         card = self.dialog.cards[0]

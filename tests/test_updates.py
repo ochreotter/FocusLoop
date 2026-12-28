@@ -9,16 +9,19 @@ import subprocess
 import sys
 import json
 import stat
+import ssl
+import types
+import urllib.error
 import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 
 from focusloop import updates
 
 
-def release_json(version="1.3.5", archive=b"zip"):
+def release_json(version="1.3.6", archive=b"zip"):
     return {
         "tag_name": version, "draft": False, "prerelease": False,
         "assets": [{
@@ -61,7 +64,7 @@ class ReleaseCheckTests(unittest.TestCase):
         self.assertIsNone(updates.release_from_payload(release_json("0.9.9")))
         self.assertIsNone(updates.release_from_payload(release_json("1.0.0"), current="1.0.6"))
         self.assertEqual(updates.release_from_payload(release_json("1.0.1"), current="1.0.0").version, "1.0.1")
-        self.assertEqual(updates.release_from_payload(release_json("1.3.5")).version, "1.3.5")
+        self.assertEqual(updates.release_from_payload(release_json("1.3.6")).version, "1.3.6")
         for invalid in ("v1.3.5", "1.3.5-beta", "1.0", "main", ""):
             with self.subTest(invalid=invalid), self.assertRaises(updates.UpdateError):
                 updates.parse_version(invalid)
@@ -84,12 +87,60 @@ class ReleaseCheckTests(unittest.TestCase):
         with self.assertRaises(updates.UpdateError):
             updates.release_from_payload(sample)
 
+    def test_windows_uses_native_tls_context(self):
+        native_context = object()
+        truststore = types.SimpleNamespace(SSLContext=Mock(return_value=native_context))
+        with (
+            patch.object(updates.sys, "platform", "win32"),
+            patch.dict(sys.modules, {"truststore": truststore}),
+        ):
+            self.assertIs(updates._update_ssl_context(), native_context)
+        truststore.SSLContext.assert_called_once_with(ssl.PROTOCOL_TLS_CLIENT)
+
+    def test_non_windows_uses_verified_default_ssl_context(self):
+        with patch.object(updates.sys, "platform", "linux"):
+            context = updates._update_ssl_context()
+        self.assertEqual(context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(context.check_hostname)
+
+    def test_invalid_certificate_does_not_retry_without_verification(self):
+        context = object()
+        error = urllib.error.URLError(ssl.SSLCertVerificationError("certificate has expired"))
+        with (
+            patch.object(updates, "_update_ssl_context", return_value=context),
+            patch.object(updates.urllib.request, "urlopen", side_effect=error) as get,
+            self.assertRaisesRegex(updates.UpdateError, "certificate has expired"),
+        ):
+            updates.check_latest_release()
+        get.assert_called_once()
+        self.assertIs(get.call_args.kwargs["context"], context)
+
+    def test_download_uses_verified_context_and_preserves_hash_check(self):
+        content = b"zip"
+        release = updates.release_from_payload(release_json(archive=content))
+        context = object()
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "archive.zip"
+            with (
+                patch.object(updates, "_update_ssl_context", return_value=context),
+                patch.object(updates.urllib.request, "urlopen", return_value=io.BytesIO(content)) as get,
+            ):
+                updates._download(release, target, None)
+            self.assertEqual(target.read_bytes(), content)
+        get.assert_called_once()
+        self.assertIs(get.call_args.kwargs["context"], context)
+
     def test_latest_endpoint_is_queried_and_parsed(self):
         response = io.BytesIO(json.dumps(release_json()).encode())
-        with patch.object(updates.urllib.request, "urlopen", return_value=response) as get:
+        context = object()
+        with (
+            patch.object(updates, "_update_ssl_context", return_value=context),
+            patch.object(updates.urllib.request, "urlopen", return_value=response) as get,
+        ):
             release = updates.check_latest_release()
-        self.assertEqual(release.version, "1.3.5")
+        self.assertEqual(release.version, "1.3.6")
         self.assertEqual(get.call_args.args[0].full_url, updates.RELEASES_URL)
+        self.assertIs(get.call_args.kwargs["context"], context)
 
 
 class ArchiveSafetyTests(unittest.TestCase):

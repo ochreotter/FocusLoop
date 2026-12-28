@@ -35,6 +35,9 @@ jobs:
         run: pyinstaller --noconfirm --clean --onedir --windowed --icon .build/FocusLoop.ico --name FocusLoop main.py
       - name: Package Windows ZIP and legal notices
         run: python -m scripts.package_windows
+      - name: Verify packaged HTTPS update connection
+        shell: pwsh
+        run: ./scripts/check_packaged_https.ps1
       - name: Stage and verify corresponding Qt and PySide source archives
         run: python -m scripts.fetch_release_sources
       - name: Check release ZIP exists

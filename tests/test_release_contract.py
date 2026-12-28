@@ -133,7 +133,15 @@ class ReleaseContractTests(unittest.TestCase):
             def dependency_version(name):
                 if name in package_windows.DISALLOWED_PACKAGES:
                     raise package_windows.importlib.metadata.PackageNotFoundError(name)
+                if name == "truststore":
+                    return package_windows.TRUSTSTORE_VERSION
                 return package_windows.QT_VERSION
+
+            def installed_licenses(target, name):
+                if name == "truststore":
+                    notice = target / "wheel-licenses" / name / "LICENSE"
+                    notice.parent.mkdir(parents=True, exist_ok=True)
+                    notice.write_text("MIT license fixture", encoding="utf-8")
 
             with (
                 patch.object(package_windows, "ROOT", root),
@@ -141,7 +149,7 @@ class ReleaseContractTests(unittest.TestCase):
                 patch.object(package_windows, "BUNDLE", bundle),
                 patch.object(package_windows.sys, "platform", "win32"),
                 patch.object(package_windows, "_retrieve", side_effect=license_file),
-                patch.object(package_windows, "_include_installed_licenses"),
+                patch.object(package_windows, "_include_installed_licenses", side_effect=installed_licenses),
                 patch.object(
                     package_windows.importlib.metadata, "version",
                     side_effect=dependency_version,
@@ -163,6 +171,7 @@ class ReleaseContractTests(unittest.TestCase):
                     "FocusLoop/licenses/LGPL-3.0.txt",
                     "FocusLoop/licenses/GPL-3.0.txt",
                     "FocusLoop/licenses/PYTHON_LICENSE.txt",
+                    "FocusLoop/licenses/wheel-licenses/truststore/LICENSE",
                 ):
                     with self.subTest(required=required):
                         self.assertIn(required, names)
@@ -171,6 +180,7 @@ class ReleaseContractTests(unittest.TestCase):
                                      (ROOT / "licenses" / name).read_bytes())
                 deps = archive.read("FocusLoop/DEPENDENCIES.txt").decode("utf-8")
                 self.assertIn(f"Qt=={package_windows.QT_VERSION}", deps)
+                self.assertIn(f"truststore=={package_windows.TRUSTSTORE_VERSION}", deps)
                 self.assertIn("qt-everywhere-src-6.12.0.tar.xz", deps)
                 self.assertIn("Qt6Core.dll", deps)
 

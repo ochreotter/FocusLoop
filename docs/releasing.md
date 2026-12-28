@@ -22,8 +22,8 @@ git push origin 1.0.0
 
 - [ ] Pythonロジック・Windows Qt UIのCIに成功し、Windows実機で表示・通知・トレイ・マルチモニター・DLL差し替えを確認する
 - [ ] 配布ZIPは`FocusLoop-Windows.zip`で、EXEとDLL・Qtプラグインが分離したフォルダー形式になっている
-- [ ] `DEPENDENCIES.txt`にPython、PySide6 Essentials、Shiboken6、Qtのバージョンを正確に記録する
-- [ ] 配布ファイルにFocusLoopのMIT全文、Qt/PySide6の著作権表示、LGPLv3・GPLv3の全文、CPythonのライセンスを同梱する
+- [ ] `DEPENDENCIES.txt`にPython、PySide6 Essentials、Shiboken6、Qt、truststoreのバージョンを正確に記録する
+- [ ] 配布ファイルにFocusLoopのMIT全文、Qt/PySide6の著作権表示、LGPLv3・GPLv3の全文、CPythonとtruststoreのライセンスを同梱する
 - [ ] **バンドルされたQt/PySide6のバージョンに完全に一致する対応ソース（未改変の部分も含む）を、管理できる配布先で利用者に提供**する。またはQt公式が認める条件を満たす書面による提供を整える。**Qt公式の外部リンクだけで代用しない**
 - [ ] Qt内に同梱された第三者コードの対象バージョン別のライセンス・著作権表示を確認する。必要な表示・ライセンス文書をZIPに追加する（https://doc.qt.io/qt-6/licenses-used-in-qt.html）
 - [ ] 互換Qt DLL・PySide6モジュールの差し替え方法が配布ZIPから読め、実際に試せることを確認する

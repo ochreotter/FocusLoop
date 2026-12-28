@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import ssl
 import stat
 import subprocess
 import sys
@@ -22,7 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Callable
 
-VERSION = "1.3.4"
+VERSION = "1.3.5"
 RELEASES_URL = "https://api.github.com/repos/ochreotter/FocusLoop/releases/latest"
 RELEASES_PAGE = "https://github.com/ochreotter/FocusLoop/releases"
 ASSET_NAME = "FocusLoop-Windows.zip"
@@ -88,6 +89,15 @@ def release_from_payload(payload: dict, current: str = VERSION) -> Release | Non
     raise UpdateError(f"{ASSET_NAME} is missing from the latest stable release")
 
 
+def _update_ssl_context() -> ssl.SSLContext:
+    """Use native Windows certificate validation without weakening TLS checks."""
+    if sys.platform == "win32":
+        import truststore
+
+        return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    return ssl.create_default_context()
+
+
 def check_latest_release(current: str = VERSION) -> Release | None:
     """Query the public GitHub API without using a token."""
     request = urllib.request.Request(
@@ -99,7 +109,7 @@ def check_latest_release(current: str = VERSION) -> Release | None:
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=20) as response:
+        with urllib.request.urlopen(request, timeout=20, context=_update_ssl_context()) as response:
             content = response.read(1_000_001)
     except (OSError, TimeoutError) as exc:
         raise UpdateError(f"Could not contact GitHub Releases: {exc}") from exc
@@ -124,7 +134,7 @@ def _download(release: Release, target: Path, progress: Callable[[int, int], Non
     digest = hashlib.sha256()
     size = 0
     try:
-        with urllib.request.urlopen(request, timeout=60) as response, target.open("xb") as handle:
+        with urllib.request.urlopen(request, timeout=60, context=_update_ssl_context()) as response, target.open("xb") as handle:
             while True:
                 block = response.read(1024 * 1024)
                 if not block:
