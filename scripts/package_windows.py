@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 BUNDLE = DIST / "FocusLoop"
 DEPENDENCIES = ("PySide6_Essentials", "shiboken6")
+TRUSTSTORE_VERSION = "0.10.5"
+RUNTIME_DEPENDENCIES = (*DEPENDENCIES, "truststore")
 DISALLOWED_PACKAGES = ("PySide6", "PySide6_Addons")
 # Fail when PyInstaller unexpectedly pulls an addon or plugin into the package.
 # Known LGPL candidates only; changes here require licensing and dependency review.
@@ -107,6 +109,9 @@ def package() -> Path:
         if importlib.metadata.version(name) != QT_VERSION:
             raise RuntimeError(f"{name} must match corresponding-source version {QT_VERSION}")
 
+    if importlib.metadata.version("truststore") != TRUSTSTORE_VERSION:
+        raise RuntimeError("truststore version does not match the pinned dependency")
+
     licenses = BUNDLE / "licenses"
     licenses.mkdir(exist_ok=True)
     shutil.copy2(ROOT / "LICENSE", BUNDLE / "LICENSE")
@@ -130,11 +135,14 @@ def package() -> Path:
             b"PYTHON SOFTWARE FOUNDATION",
         )
 
-    for package_name in DEPENDENCIES:
+    for package_name in RUNTIME_DEPENDENCIES:
         _include_installed_licenses(licenses, package_name)
+    truststore_licenses = licenses / "wheel-licenses" / "truststore"
+    if not any(path.is_file() and path.stat().st_size > 0 for path in truststore_licenses.glob("*")):
+        raise RuntimeError("Missing truststore MIT license notice")
 
     versions = [f"Python=={sys.version.split()[0]}"]
-    for package_name in (*DEPENDENCIES, "pyinstaller"):
+    for package_name in (*RUNTIME_DEPENDENCIES, "pyinstaller"):
         try:
             version = importlib.metadata.version(package_name)
         except importlib.metadata.PackageNotFoundError:

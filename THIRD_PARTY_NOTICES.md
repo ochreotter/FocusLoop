@@ -25,6 +25,12 @@ FocusLoopはMITライセンスのアプリケーションです。Windows配布�
 - 参照: https://docs.python.org/3/license.html
 - Windows配布版にはPythonランタイムが含まれます。配布物のライセンス情報と依存関係一覧を確認してください。
 
+## truststore
+
+- truststore: MITライセンス（著作権表示・ライセンス全文は配布ZIP内の `licenses/wheel-licenses/truststore/` を参照）。
+- 公式: https://github.com/sethmlarson/truststore
+- Windowsの更新確認・ダウンロードの証明書検証に使用します。
+
 ## PyInstaller
 
 - PyInstallerは配布物を作成するために使用しています。

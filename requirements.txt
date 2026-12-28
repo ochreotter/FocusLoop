@@ -1,2 +1,5 @@
 # Use the Qt modules FocusLoop actually imports; avoid the PySide6 meta-package.
 PySide6-Essentials==6.12.0
+
+# Use the native Windows certificate verifier (CryptoAPI) for HTTPS updates.
+truststore==0.10.5

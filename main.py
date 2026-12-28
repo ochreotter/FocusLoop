@@ -10,6 +10,18 @@ from focusloop.single_instance import SingleInstance
 
 
 def main() -> int:
+    if sys.argv[1:] == ["--check-update-connection"]:
+        # Read-only smoke test for the packaged executable: no UI or installation.
+        from focusloop.updates import UpdateError, check_latest_release
+
+        try:
+            check_latest_release()
+        except UpdateError as exc:
+            if sys.stderr is not None:
+                print(exc, file=sys.stderr)
+            return 1
+        return 0
+
     app = QApplication(sys.argv)
     app.setApplicationName("FocusLoop")
     app.setOrganizationName("FocusLoop")
